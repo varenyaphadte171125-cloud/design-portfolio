@@ -16,8 +16,11 @@
  * object reads from this file.
  *
  * World axes: x = east (right on the sheet), z = south (down on the sheet),
- * y = up. 1 unit = 1 metre. ASSUMPTION: the top of the sheet is north
- * (no north arrow is visible in the photo).
+ * y = up. 1 unit = 1 metre. The top of the sheet is north (±10°) — VERIFIED
+ * from drone telemetry: clip 0012 is a nadir shot with camera heading ≈ 10°,
+ * showing the road running up the frame with the plot strip on its west side.
+ * The same frame (41 m altitude) measures ≈ 25 m from the survey-peg line to
+ * the road edge, consistent with a 22 m plot + 3 m road shoulder.
  */
 
 export type Vec2 = [number, number] // [x, z]
@@ -37,7 +40,7 @@ export const ASSUMPTIONS = {
   plotDepth: 22, // m, west & east columns (not legible on photo)
   internalRoadWidth: 6, // m, printed on the sheet: "6.00 m wide internal road"
   existingRoadWidth: 7, // m, assumed
-  northIsUp: true,
+  northIsUp: true, // verified ±10° from drone telemetry (heading 10°)
   /** Bearing (deg, 0 = north/up, 90 = east) of the main mountain range. The Western
    *  Ghats rise east of Sattari — confirm against the drone footage. */
   mountainBearing: 90,
