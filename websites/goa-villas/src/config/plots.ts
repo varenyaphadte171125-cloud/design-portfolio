@@ -41,9 +41,10 @@ export const ASSUMPTIONS = {
   internalRoadWidth: 6, // m, printed on the sheet: "6.00 m wide internal road"
   existingRoadWidth: 7, // m, assumed
   northIsUp: true, // verified ±10° from drone telemetry (heading 10°)
-  /** Bearing (deg, 0 = north/up, 90 = east) of the main mountain range. The Western
-   *  Ghats rise east of Sattari — confirm against the drone footage. */
-  mountainBearing: 90,
+  /** Bearing (deg, 0 = north/up, 90 = east) of the main mountain. From drone clip 0010
+   *  (camera over the existing road looking down the internal road, i.e. south): a large
+   *  flat-topped ridge rises beyond the south end of the site, centre-right of frame. */
+  mountainBearing: 200,
   gps: { lat: 15.6271, lon: 74.0382, source: 'DJI Mini 4 Pro telemetry, clip DJI_20241201124749_0012' },
 }
 

@@ -32,14 +32,17 @@ const insideSite = (x: number, z: number, pad = 0) =>
   x > WEST_X0 - pad && x < EAST_X1 + pad && z > SITE_NORTH_Z - pad - 10 && z < SITE_SOUTH_Z_WEST + pad
 
 export function Terrain() {
-  const ground = useMemo(() => {
-    const t = grassDry([500, 500])
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 1, color: '#fff6e8' })
-  }, [])
+  const ground = useMemo(() => new THREE.MeshStandardMaterial({ map: grassDry([500, 500]), roughness: 1, color: '#9fb07a' }), [])
+  const clearing = useMemo(() => new THREE.MeshStandardMaterial({ map: grassDry([20, 30]), roughness: 1, color: '#fff6e8' }), [])
+  const cw = EAST_X1 - WEST_X0 + 22
+  const cl = SITE_SOUTH_Z_WEST - SITE_NORTH_Z + 26
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]} material={ground} receiveShadow>
         <planeGeometry args={[6000, 6000]} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, (SITE_NORTH_Z + SITE_SOUTH_Z_WEST) / 2 + 2]} material={clearing} receiveShadow>
+        <planeGeometry args={[cw, cl]} />
       </mesh>
       <Mountains bearing={ASSUMPTIONS.mountainBearing} />
     </group>
@@ -136,6 +139,7 @@ export function PlotLines() {
 
 /** All planting: villa gardens + scrub on unbuilt plots + surrounding woodland. */
 export function Landscape() {
+  const quality = useStore((s) => s.quality)
   const data = useMemo(() => {
     const r = rng(42)
     const palms: Instance[] = []
@@ -169,7 +173,17 @@ export function Landscape() {
       }
       if (p.openSpace) for (let k = 0; k < 4; k++) trees.push({ p: [cx + (r() - 0.5) * 14, 0, cz + (r() - 0.5) * 30], s: 0.8 + r() * 0.4, r: r() * 6 })
     }
-    // surrounding land: dry grassland with scattered scrub, as in the drone footage
+    // surrounding land: dense tropical forest around the cleared site (drone clips 0004–0011)
+    const nForest = quality === 'high' ? 7500 : 3200
+    for (let k = 0; k < nForest; k++) {
+      const a = r() * Math.PI * 2
+      const d = 22 + Math.pow(r(), 1.35) * 520
+      const x = Math.cos(a) * d * 1.15
+      const z = Math.sin(a) * d * 1.05
+      if (insideSite(x, z, 9 + r() * 10)) continue
+      if (z > EXISTING_ROAD.z0 - 4 && z < EXISTING_ROAD.z1 + 4) continue
+      trees.push({ p: [x, 0, z], s: 1.4 + r() * 1.3, r: r() * 6 })
+    }
     for (let k = 0; k < 500; k++) {
       const x = (r() - 0.5) * 300
       const z = (r() - 0.5) * 340
@@ -177,7 +191,7 @@ export function Landscape() {
       shrubs.push({ p: [x, 0, z], s: 0.5 + r(), r: r() * 6 })
     }
     return { palms, shrubs, trees, frang }
-  }, [])
+  }, [quality])
 
   return (
     <group>

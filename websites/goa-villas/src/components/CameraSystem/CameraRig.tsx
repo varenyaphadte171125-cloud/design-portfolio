@@ -35,9 +35,9 @@ function shotFor(): Shot {
       return { pos: V(40, 520, 120), target: V(0, 0, 0) }
     case 'intro':
     case 'overview':
-      return { pos: V(CX - 70, 34, CZ + 30), target: V(CX + 30, 14, CZ - 12) }
+      return { pos: V(CX + 34, 38, CZ - 72), target: V(CX - 14, 12, CZ + 40) }
     case 'plot':
-      return { pos: toWorld(i!, [-30, 15, 18]), target: toWorld(i!, [2, 4, -2]) }
+      return { pos: toWorld(i!, [24, 15, -26]), target: toWorld(i!, [-3, 4, 6]) }
     case 'villa': {
       const v = s.exteriorView
       const t = toWorld(i!, [-1, 3.6, 0])
@@ -70,7 +70,7 @@ export function CameraRig() {
     if (!c || mode !== 'intro') return
     c.smoothTime = 1.6
     c.setLookAt(40, 520, 120, 0, 0, 0, false)
-    const t1 = setTimeout(() => c.setLookAt(CX - 150, 170, CZ + 90, CX + 20, 10, CZ - 40, true), 600)
+    const t1 = setTimeout(() => c.setLookAt(CX + 40, 170, CZ - 220, CX - 10, 10, CZ + 30, true), 600)
     const t2 = setTimeout(() => {
       const s = shotFor()
       c.setLookAt(s.pos.x, s.pos.y, s.pos.z, s.target.x, s.target.y, s.target.z, true)

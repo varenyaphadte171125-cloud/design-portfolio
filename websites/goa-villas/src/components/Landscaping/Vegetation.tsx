@@ -95,9 +95,9 @@ function treeGeometry() {
     [0.2, 5.3, 0.3, 1.4],
   ]
   for (const [x, y, z, r] of blobs) {
-    const b = new THREE.IcosahedronGeometry(r, 1)
+    const b = new THREE.IcosahedronGeometry(r, 0)
     b.translate(x, y, z)
-    parts.push(colorize(b, new THREE.Color('#3f6a28'), 0.3))
+    parts.push(colorize(b, new THREE.Color('#355f26'), 0.35))
   }
   return mergeGeometries(parts)!
 }
@@ -193,11 +193,12 @@ export function Mountains({ bearing }: { bearing: number }) {
   const geo = useMemo(() => {
     const b = (bearing * Math.PI) / 180
     const layers: Layer[] = [
-      { dist: 900, depth: 500, height: 210, span: Math.PI * 0.42, seed: 1.3, near: '#3d5a34', far: '#5d7a55', peak: '#6f8a66' },
-      { dist: 1350, depth: 600, height: 330, span: Math.PI * 0.5, seed: 2.9, near: '#5c7a68', far: '#7f9a8c', peak: '#93aa9f' },
-      { dist: 1950, depth: 700, height: 460, span: Math.PI * 0.55, seed: 4.1, near: '#8aa2a4', far: '#a7b9bd', peak: '#bccbcf' },
-      // low hills all around the horizon
-      { dist: 700, depth: 450, height: 60, span: Math.PI, seed: 6.7, near: '#55703f', far: '#6d8656', peak: '#7d9264' },
+      // dominant flat-topped ridge seen in clip 0010
+      { dist: 2600, depth: 1800, height: 540, span: Math.PI * 0.2, seed: 1.3, near: '#556e72', far: '#7a9096', peak: '#8fa3a8' },
+      // hazy range behind it
+      { dist: 3800, depth: 1200, height: 520, span: Math.PI * 0.35, seed: 2.9, near: '#8aa0a8', far: '#a6b6bd', peak: '#b7c4ca' },
+      // low forested hills all round
+      { dist: 900, depth: 600, height: 70, span: Math.PI, seed: 6.7, near: '#3f5e30', far: '#58744a', peak: '#6a8258' },
     ]
     const parts: THREE.BufferGeometry[] = []
     for (const L of layers) {
@@ -214,7 +215,7 @@ export function Mountains({ bearing }: { bearing: number }) {
         const a = b - L.span + u * L.span * 2
         // fade height toward the ends of a partial range
         const edge = L.span >= Math.PI ? 1 : Math.pow(Math.sin(u * Math.PI), 0.6)
-        const crest = Math.max(0.15, 0.62 + ridge(a, L.seed) * 0.32) * L.height * edge
+        const crest = Math.min(0.92, Math.max(0.15, 0.7 + ridge(a, L.seed) * 0.3)) * L.height * edge
         for (let j = 0; j <= segR; j++) {
           const t = j / segR
           const r = L.dist + t * L.depth

@@ -18,7 +18,7 @@ asset list, and the staged implementation plan.
 | Source | Status | Findings |
 |---|---|---|
 | Layout sheet photo | ✅ analysed | Corners A–D; "6.00 m wide internal road"; "Existing road to plot – Vazre to Talekhol road"; plot areas readable; **dimension labels not legible** |
-| Drone footage (Google Drive, 11 DJI Mini 4 Pro clips, 4K HEVC, 1 Dec 2024) | ⚠️ partly analysed | 1 clip (0012) fully analysed. Drive's download quota blocked the other 10 after the first attempts. |
+| Drone footage (Google Drive, 11 DJI Mini 4 Pro clips, 4K HEVC, 1 Dec 2024) | ✅ analysed | Clip 0012 fully; all 11 from Drive's full-HD preview frames (Drive's download limit blocked full clips). The cleared site is surrounded by **dense tropical forest**. The narrow black internal road runs straight off a winding existing road, with a hamlet near the road. A **large flat-topped mountain ridge** rises beyond the south end of the site (clip 0010). |
 | Drone GPS telemetry | ✅ decoded | ≈ **15.6271° N, 74.0382° E**: Sattari taluka, North Goa. Clip 0012: camera heading ≈ 10°, gimbal pitch −84° (near-nadir), height ≈ 41 m |
 | Viraaj Homes brochure (PDF) | ❌ not received | Not in the repository or the chat |
 | Reference videos (presentation style) | ❌ not received | Not in the repository or the chat |
@@ -59,7 +59,7 @@ All values live in `src/config/plots.ts` and can be edited.
 | Internal road | 6 m reserve: 4 m black asphalt with white edge lines, plus laterite shoulders | Printed on sheet |
 | Existing road | 7 m | **Assumed** |
 | North | Top of the sheet, ±10° | **Verified from drone telemetry**: the nadir clip faces heading ≈ 10°, with the road running up the frame and the plot strip on its west side, matching the sheet |
-| Main mountain range | Bearing 90° (east) | **Assumed**: the Western Ghats rise east of Sattari. Confirm from the drone footage (`ASSUMPTIONS.mountainBearing`). |
+| Main mountain | Bearing ≈ 200° (south-southwest) | **From drone clip 0010**: the camera over the existing road, looking down the internal road, sees the ridge beyond the far end |
 | Villa gardens | Raised 0.5 m on a laterite-edged platform | Design choice (monsoon drainage) |
 | Compound walls | 1.2 m Goan laterite, car gate + pedestrian gate on the road side | Design choice |
 
@@ -220,7 +220,7 @@ Total: **6 Luma images + 8 Higgsfield clips**, instead of 16 + 12.
 ## 7. Information still needed
 
 1. **The other drone clips.** Google Drive hit its download quota. Either re-share later, or upload 2–3 key clips (≈ 30 s each, or 1080p exports) somewhere this session can reach.
-2. **Viraaj Homes brochure PDF:** commit it to `websites/goa-villas/docs/reference/`, or share a link.
+2. **Viraaj Homes brochure PDF:** it's on your computer's Downloads folder. Attach it in the chat, or share that folder with this session (see the README).
 3. **Your reference videos** for the presentation style.
 4. **Survey / layout drawing with legible dimensions**, or the plot corner coordinates.
-5. **Which direction the mountains are in from the site.** North is now verified from telemetry, but the angled clips that would show the mountains are still blocked by Drive.
+
