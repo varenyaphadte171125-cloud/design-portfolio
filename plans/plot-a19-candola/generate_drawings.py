@@ -1,0 +1,831 @@
+"""
+Plot A-19, Candola (Ponda, Goa) - Stilt + G+1 residential building.
+Generates the TCP drawing set (v3, stilt floor added) as both PDF (A3 sheets)
+and DXF (model space, true size in millimetres, one sheet after another).
+
+    python3 generate_drawings.py  ->  Plot_A19_House_Plans_TCP_v3_Stilt.pdf / .dxf
+"""
+import math
+import os
+
+import ezdxf
+from ezdxf.enums import TextEntityAlignment
+from reportlab.lib.pagesizes import A3, landscape
+from reportlab.pdfgen import canvas as rl_canvas
+
+OUT = os.path.dirname(os.path.abspath(__file__))
+NAME = "Plot_A19_House_Plans_TCP_v3_Stilt"
+DATE = "12-12-2026"
+PW, PH = 420.0, 297.0  # A3 landscape, mm
+MM = 72 / 25.4
+
+# ---------------------------------------------------------------- building data
+L, W = 15.50, 6.37          # footprint (m), x = east (length), y = north (width)
+TE, TI = 0.23, 0.115         # wall thickness external / internal
+YN_IN = W - TE               # 6.14 inner face north wall
+YM0, YM1 = 3.155, 3.27       # spine wall
+BAL = (-1.19, 3.45, 0.0, 6.05)  # front balcony rect (x0,y0,x1,y1)
+
+LV = dict(GL=0.0, STILT=0.15, GF=3.15, FF=6.25, EAVES=9.35, RIDGE=11.15)
+
+COLS_X = [0.0, 4.095, 9.30, 12.25, 15.05]   # left edge of 0.45-long columns
+COLS_Y = [0.0, 3.06, 6.07]                  # bottom edge of 0.30-wide columns
+
+
+class Sheet:
+    """Entities are stored in paper millimetres; scale maps paper -> world."""
+
+    def __init__(self, title, scale, number):
+        self.title, self.scale, self.number = title, scale, number
+        self.ents = []
+
+    # primitive recorders -------------------------------------------------
+    def line(self, p, q, layer="A-ANNO", lw=0.25, dash=False, color=(0, 0, 0)):
+        self.ents.append(("line", layer, dict(p=p, q=q, lw=lw, dash=dash, color=color)))
+
+    def poly(self, pts, layer="A-ANNO", lw=0.25, closed=True, fill=None, stroke=True,
+             dash=False, color=(0, 0, 0)):
+        self.ents.append(("poly", layer, dict(pts=pts, lw=lw, closed=closed, fill=fill,
+                                              stroke=stroke, dash=dash, color=color)))
+
+    def rect(self, x0, y0, x1, y1, **kw):
+        self.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], **kw)
+
+    def arc(self, c, r, a0, a1, layer="A-DOOR", lw=0.18):
+        self.ents.append(("arc", layer, dict(c=c, r=r, a0=a0, a1=a1, lw=lw)))
+
+    def circle(self, c, r, layer="A-SITE", lw=0.25, fill=None):
+        self.ents.append(("circle", layer, dict(c=c, r=r, lw=lw, fill=fill)))
+
+    def text(self, p, s, h=2.5, layer="A-TEXT", align="c", rot=0, bold=False,
+             color=(0, 0, 0)):
+        self.ents.append(("text", layer, dict(p=p, s=s, h=h, align=align, rot=rot,
+                                              bold=bold, color=color)))
+
+    def dim(self, p, q, off, label=None, layer="A-DIMS", h=2.2):
+        """Linear dimension between paper points p and q, offset perpendicular."""
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        ln = math.hypot(dx, dy)
+        nx, ny = -dy / ln, dx / ln
+        a = (p[0] + nx * off, p[1] + ny * off)
+        b = (q[0] + nx * off, q[1] + ny * off)
+        col = (0, 0.45, 0)
+        self.line(p, (a[0] + nx * 1.5 * sgn(off), a[1] + ny * 1.5 * sgn(off)), layer, 0.13, color=col)
+        self.line(q, (b[0] + nx * 1.5 * sgn(off), b[1] + ny * 1.5 * sgn(off)), layer, 0.13, color=col)
+        self.line(a, b, layer, 0.18, color=col)
+        ux, uy = dx / ln, dy / ln
+        for c in (a, b):  # architectural ticks
+            self.line((c[0] - (ux + nx) * 1.1, c[1] - (uy + ny) * 1.1),
+                      (c[0] + (ux + nx) * 1.1, c[1] + (uy + ny) * 1.1), layer, 0.35, color=col)
+        if label is None:
+            label = f"{ln * self.scale / 1000:.2f}"
+        rot = math.degrees(math.atan2(dy, dx))
+        if rot > 90 or rot <= -90:
+            rot += 180
+        mid = ((a[0] + b[0]) / 2 + nx * 1.6 * sgn(off), (a[1] + b[1]) / 2 + ny * 1.6 * sgn(off))
+        self.text(mid, label, h, layer, "c", rot, color=col)
+
+
+def sgn(v):
+    return 1 if v >= 0 else -1
+
+
+# ---------------------------------------------------------------- sheet furniture
+def frame(sh, subtitle_lines=()):
+    sh.rect(5, 5, PW - 5, PH - 5, layer="A-FRAME", lw=0.5)
+    sh.rect(10, 10, PW - 10, PH - 10, layer="A-FRAME", lw=0.7)
+    # title block (bottom right)
+    x0, x1 = 215, PW - 10
+    sh.rect(x0, 10, x1, 70, layer="A-FRAME", lw=0.5)
+    for y in (24, 38, 52):
+        sh.line((x0, y), (x1, y), "A-FRAME", 0.35)
+    sh.text((x0 + 3, 63), "PROPOSED RESIDENTIAL BUILDING (STILT + GROUND + 1 FLOOR) ON PLOT NO. A-19",
+            3.0, "A-TEXT", "l")
+    sh.text((x0 + 3, 57.5), "Survey No./Sub-Div. No. 17/1, Candola Village, Ponda Taluka, Goa", 2.3,
+            "A-TEXT", "l")
+    sh.text((x0 + 3, 45.5), sh.title, 3.6, "A-TEXT", "l", bold=True)
+    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 5     REV v3 (STILT FLOOR ADDED)",
+            2.3, "A-TEXT", "l")
+    sh.text((x0 + 3, 29), "OWNER: ______________________", 2.6, "A-TEXT", "l")
+    sh.text((x0 + 108, 29), "TCP / PANCHAYAT SEAL: ____________", 2.6, "A-TEXT", "l")
+    sh.text((x0 + 3, 15), "ARCHITECT / ENGINEER (Reg. No.): ______________________", 2.6, "A-TEXT", "l")
+    # revision box
+    sh.rect(x0, 70, x1, 84, layer="A-FRAME", lw=0.35)
+    sh.text((x0 + 3, 79.5), "REV v3 - 12-12-2026: Stilt floor added (2-car parking, entrance lobby, home office,", 2.0, "A-TEXT", "l")
+    sh.text((x0 + 3, 75.5), "toilet, utility). Building raised by 3.00 m; GF front entry converted to balcony; hipped tiled roof.", 2.0, "A-TEXT", "l")
+    sh.text((x0 + 3, 71.8), "REV v2 - 07-12-2026: G+1 issue for TCP.", 2.0, "A-TEXT", "l")
+
+
+def north_arrow(sh, cx, cy, r=8):
+    sh.circle((cx, cy), r, "A-ANNO", 0.3)
+    sh.poly([(cx, cy + r), (cx - r * 0.35, cy - r * 0.6), (cx, cy - r * 0.25)], "A-ANNO",
+            fill=(0, 0, 0), lw=0.2)
+    sh.poly([(cx, cy + r), (cx + r * 0.35, cy - r * 0.6), (cx, cy - r * 0.25)], "A-ANNO", lw=0.2)
+    sh.text((cx, cy + r + 2.2), "N", 3.2, "A-ANNO", "c", bold=True)
+
+
+# ---------------------------------------------------------------- plan helpers
+class Plan:
+    def __init__(self, sh, ox, oy):
+        self.sh, self.ox, self.oy = sh, ox, oy
+        self.k = 1000 / sh.scale
+
+    def P(self, x, y):
+        return (self.ox + x * self.k, self.oy + y * self.k)
+
+    def rect(self, x0, y0, x1, y1, **kw):
+        a, b = self.P(x0, y0), self.P(x1, y1)
+        self.sh.rect(a[0], a[1], b[0], b[1], **kw)
+
+    def line(self, x0, y0, x1, y1, **kw):
+        self.sh.line(self.P(x0, y0), self.P(x1, y1), **kw)
+
+    def text(self, x, y, s, h=2.5, **kw):
+        self.sh.text(self.P(x, y), s, h, **kw)
+
+    def wall(self, x0, y0, x1, y1, openings=()):
+        """Wall rectangle with openings [(a, b, kind, opts)] along its long axis."""
+        horiz = (x1 - x0) >= (y1 - y0)
+        lo, hi = (x0, x1) if horiz else (y0, y1)
+        t0, t1 = (y0, y1) if horiz else (x0, x1)
+        cuts = sorted(openings, key=lambda o: o[0])
+        pos = lo
+        segs = []
+        for o in cuts:
+            if o[0] > pos:
+                segs.append((pos, o[0]))
+            pos = max(pos, o[1])
+        if pos < hi:
+            segs.append((pos, hi))
+        for a, b in segs:
+            if horiz:
+                self.rect(a, t0, b, t1, layer="A-WALL", fill=(0.13, 0.13, 0.13), lw=0.35)
+            else:
+                self.rect(t0, a, t1, b, layer="A-WALL", fill=(0.13, 0.13, 0.13), lw=0.35)
+        for o in cuts:
+            a, b, kind = o[0], o[1], o[2]
+            opt = o[3] if len(o) > 3 else {}
+            self.opening(horiz, a, b, t0, t1, kind, opt)
+
+    def opening(self, horiz, a, b, t0, t1, kind, opt):
+        def Q(u, v):
+            return self.P(u, v) if horiz else self.P(v, u)
+
+        sh = self.sh
+        if kind in ("W", "V"):
+            sh.poly([Q(a, t0), Q(b, t0), Q(b, t1), Q(a, t1)], "A-GLAZ", 0.25,
+                    fill=(1, 1, 1), color=(0, 0.25, 0.6))
+            tm = (t0 + t1) / 2
+            for d in (-0.02, 0.02):
+                sh.line(Q(a, tm + d), Q(b, tm + d), "A-GLAZ", 0.2, color=(0, 0.35, 0.8))
+        elif kind == "D":
+            # opt: hinge 'a'|'b', side +1 (towards +normal) / -1
+            sh.line(Q(a, t0), Q(a, t1), "A-DOOR", 0.25)
+            sh.line(Q(b, t0), Q(b, t1), "A-DOOR", 0.25)
+            w = b - a
+            side = opt.get("side", 1)
+            tface = t1 if side > 0 else t0
+            hinge = a if opt.get("hinge", "a") == "a" else b
+            other = b if hinge == a else a
+            leaf_end = (hinge, tface + side * w)
+            sh.line(Q(hinge, tface), Q(*leaf_end), "A-DOOR", 0.3)
+            # arc from closed position (other, tface) to leaf_end about (hinge, tface)
+            c = Q(hinge, tface)
+            p1 = Q(other, tface)
+            p2 = Q(*leaf_end)
+            a1 = math.degrees(math.atan2(p1[1] - c[1], p1[0] - c[0]))
+            a2 = math.degrees(math.atan2(p2[1] - c[1], p2[0] - c[0]))
+            s, e = (a1, a2) if (a2 - a1) % 360 < 180 else (a2, a1)
+            sh.arc(c, w * self.k, s, e, "A-DOOR", 0.18)
+        elif kind == "O":
+            sh.line(Q(a, t0), Q(a, t1), "A-WALL", 0.25)
+            sh.line(Q(b, t0), Q(b, t1), "A-WALL", 0.25)
+
+    def furn(self, x0, y0, x1, y1, label=None, h=1.6):
+        self.rect(x0, y0, x1, y1, layer="A-FURN", lw=0.15, color=(0.35, 0.35, 0.35))
+        if label:
+            self.text((x0 + x1) / 2, (y0 + y1) / 2, label, h, layer="A-FURN", color=(0.35, 0.35, 0.35))
+
+    def room(self, x, y, name, area, h=2.6):
+        self.text(x, y + 0.18, name, h, layer="A-TEXT", bold=True)
+        if area:
+            self.text(x, y - 0.25, area, 2.1, layer="A-TEXT")
+
+    def stair(self, label_up, label_dn=None, risers=18):
+        """Dog-legged stair in hall x 6.17-9.45, y 0.23-3.155: landing at west."""
+        x_land, x_end = 7.17, 9.45
+        n = risers // 2 - 1
+        tread = (x_end - x_land) / n
+        ymid = (0.23 + YM0) / 2
+        for i in range(n + 1):
+            x = x_land + i * tread
+            self.line(x, 0.23, x, ymid - 0.05, layer="A-STAIR", lw=0.18)
+            self.line(x, ymid + 0.05, x, YM0, layer="A-STAIR", lw=0.18)
+        self.rect(x_land, ymid - 0.05, x_end, ymid + 0.05, layer="A-STAIR", lw=0.25)
+        self.line(6.17, 0.23, 6.17, YM0, layer="A-STAIR", lw=0.18)
+        # walking line: up along south flight (east->west), back along north flight
+        yl1, yl2 = (0.23 + ymid) / 2, (ymid + YM0) / 2
+        self.line(x_end - 0.15, yl1, x_land - 0.45, yl1, layer="A-STAIR", lw=0.18)
+        self.line(x_land - 0.45, yl1, x_land - 0.45, yl2, layer="A-STAIR", lw=0.18)
+        self.line(x_land - 0.45, yl2, x_end - 0.3, yl2, layer="A-STAIR", lw=0.18)
+        tip = self.P(x_end - 0.15, yl2)
+        k = self.k
+        self.sh.poly([tip, (tip[0] - 0.22 * k, tip[1] + 0.09 * k), (tip[0] - 0.22 * k, tip[1] - 0.09 * k)],
+                     "A-STAIR", fill=(0, 0, 0), lw=0.1)
+        self.text(x_end - 0.35, yl1 + 0.22, label_up, 1.8, layer="A-STAIR")
+        if label_dn:
+            self.text(6.67, ymid, label_dn, 1.6, layer="A-STAIR", rot=90)
+        self.text(8.3, ymid, "STAIR", 1.8, layer="A-STAIR")
+
+    def balcony(self, label="BALCONY"):
+        x0, y0, x1, y1 = BAL
+        self.rect(x0, y0, x1, y1, layer="A-WALL", lw=0.3)
+        self.rect(x0 + 0.1, y0 + 0.1, x1, y1 - 0.1, layer="A-WALL", lw=0.18)
+        self.text((x0 + x1) / 2, (y0 + y1) / 2 + 0.25, label, 1.7, rot=90)
+        self.text((x0 + x1) / 2 - 0.3, (y0 + y1) / 2 + 0.25, "3.1 sq.m", 1.5, rot=90)
+
+    def ext_walls(self, north=(), south=(), west=(), east=(), skip=()):
+        if "S" not in skip:
+            self.wall(0, 0, L, TE, south)
+        if "N" not in skip:
+            self.wall(0, W - TE, L, W, north)
+        if "W" not in skip:
+            self.wall(0, TE, TE, W - TE, west)
+        if "E" not in skip:
+            self.wall(L - TE, TE, L, W - TE, east)
+
+    def overall_dims(self, chain=True):
+        sh = self.sh
+        sh.dim(self.P(0, 0), self.P(L, 0), -14)
+        sh.dim(self.P(0, 0), self.P(0, W), 26)
+        if chain:
+            xs = [0, 4.375, 6.17, 9.45, 11.17, L]
+            for a, b in zip(xs, xs[1:]):
+                sh.dim(self.P(a, W), self.P(b, W), 8)
+
+    def columns(self, rows=None):
+        for cx in COLS_X:
+            for cy in COLS_Y:
+                if rows and (cx, cy) not in rows:
+                    continue
+                self.rect(cx, cy, cx + 0.45, cy + 0.30, layer="A-COLS", fill=(0, 0, 0), lw=0.3)
+
+
+D = lambda hinge="a", side=1: {"hinge": hinge, "side": side}
+
+
+# ---------------------------------------------------------------- sheet 1: site
+def sheet_site():
+    sh = Sheet("SITE PLAN & AREA STATEMENT", 100, 1)
+    frame(sh)
+    north_arrow(sh, 395, 262)
+    ox, oy = 55, 142
+    p = Plan(sh, ox, oy)
+    PL, PWD = 27.0, 11.37
+    bx, by = 5.0, 2.0
+    # plot boundary
+    p.rect(0, 0, PL, PWD, layer="A-SITE", lw=0.6, color=(0.8, 0, 0))
+    # setback line (dashed)
+    p.rect(bx, by, bx + L, by + W, layer="A-SITE", lw=0.2, dash=True, color=(0.4, 0.4, 0.4))
+    # building
+    p.rect(bx, by, bx + L, by + W, layer="A-WALL", lw=0.7, fill=(0.93, 0.93, 0.93))
+    # balcony projections at front
+    p.rect(bx + BAL[0], by + BAL[1], bx, by + BAL[3], layer="A-WALL", lw=0.3, dash=True,
+           color=(0, 0.3, 0.8))
+    p.text(bx + L / 2, by + W / 2 + 0.9, "PROPOSED STILT + G+1 RESIDENTIAL BUILDING", 3.0, bold=True)
+    p.text(bx + L / 2, by + W / 2 + 0.1, "Footprint 6.37 x 15.50 = 98.74 sq.m", 2.3)
+    p.text(bx + L / 2, by + W / 2 - 0.6, "Stilt: 2-car parking + lobby | GF + FF residence | hipped tiled roof", 2.0)
+    p.text(bx + 2.7, by + 1.2, "2 CARS UNDER STILT", 1.8, color=(0, 0.3, 0.8))
+    p.text(bx - 0.6, by + W / 2 - 1.5, "Bal. 1.19", 1.5, rot=90, color=(0, 0.3, 0.8))
+    # driveway
+    p.rect(0, by + 0.6, bx, by + 5.6, layer="A-SITE", lw=0.2, dash=True, color=(0.4, 0.4, 0.4))
+    p.text(2.5, by + 3.1, "DRIVEWAY (paved)", 1.8)
+    # compound wall + gates on west
+    p.line(-0.15, 0, -0.15, PWD, layer="A-SITE", lw=0.6)
+    p.rect(-0.35, by + 0.6, 0.05, by + 5.6, layer="A-SITE", lw=0.3, fill=(1, 1, 1))
+    p.text(-1.0, by + 3.1, "CAR GATE 5.0 m (sliding)", 1.8, rot=90)
+    p.rect(-0.35, 9.0, 0.05, 10.2, layer="A-SITE", lw=0.3, fill=(1, 1, 1))
+    p.text(-1.0, 9.6, "MAIN GATE 1.2", 1.6, rot=90)
+    p.text(-3.0, PWD / 2, "12.50 M WIDE ROAD", 2.6, rot=90, bold=True)
+    p.line(-3.9, -1.5, -3.9, PWD + 1.5, layer="A-SITE", lw=0.25)
+    p.text(-1.6, PWD / 2 + 4.5, "Compound wall 1.5 m", 1.5, rot=90)
+    # services
+    p.rect(1.0, 9.3, 3.2, 10.4, layer="A-SITE", lw=0.3)
+    p.text(2.1, 9.85, "SEPTIC TANK", 1.5)
+    sh.circle(p.P(6.2, 9.85), 0.8 * p.k, "A-SITE", 0.3)
+    p.text(6.2, 9.85, "SOAK PIT", 1.4)
+    p.line(3.2, 9.85, 5.4, 9.85, layer="A-SITE", lw=0.25)
+    sh.circle(p.P(24.6, 9.85), 0.7 * p.k, "A-SITE", 0.3)
+    p.text(24.6, 9.85, "RWH PIT", 1.4)
+    # walkway from gate to stilt
+    p.line(0.05, 9.3, bx + 1.0, 9.3, layer="A-SITE", lw=0.15, dash=True)
+    p.line(bx + 1.0, 9.3, bx + 1.0, by + W, layer="A-SITE", lw=0.15, dash=True)
+    # labels around
+    p.text(PL / 2, PWD + 0.8, "N A L L A H  (north boundary - 3.00 m clear setback kept)", 2.4)
+    p.text(PL / 2, PWD - 0.6, "SURVEY No. 17/1 - PLOT No. A-19 - AREA 307 SQ.M", 2.4)
+    p.text(PL - 3.0, PWD + 2.2, "PLOT A-20", 2.0)
+    p.line(-2.0, PWD + 1.6, PL, PWD + 1.6, layer="A-SITE", lw=0.25)
+    p.text(PL / 2 + 5.0, -1.1, "PLOT A-18", 2.2)
+    p.text(PL + 1.6, PWD / 2, "PLOT A-12 / OPEN SPACE", 2.0, rot=90)
+    # dims
+    sh.dim(p.P(0, 0), p.P(bx, 0), -6)
+    sh.dim(p.P(bx, 0), p.P(bx + L, 0), -6)
+    sh.dim(p.P(bx + L, 0), p.P(PL, 0), -6, "6.50 (rear)")
+    sh.dim(p.P(0, 0), p.P(PL, 0), -18)
+    sh.dim(p.P(PL, 0), p.P(PL, by), -8)
+    sh.dim(p.P(PL, by), p.P(PL, by + W), -8)
+    sh.dim(p.P(PL, by + W), p.P(PL, PWD), -8)
+    p.text(-2.1, PWD / 2 - 3.3, "11.37 m mean width", 1.6, rot=90)
+
+    # area statement
+    rows = [
+        ("AREA STATEMENT  (Stilt + G + 1)", None),
+        ("Plot area (as per plan)", "= 307.00 sq.m"),
+        ("Stilt floor gross (6.37 x 15.50)", "=  98.74 sq.m"),
+        ("   - open parking / driveway under stilt (exempt)", "=  58.48 sq.m"),
+        ("   - stair + entrance lobby (exempt)", "=  16.05 sq.m"),
+        ("   - home office + toilet + utility (counted)", "=  24.21 sq.m"),
+        ("Ground floor built-up (6.37 x 15.50)", "=  98.74 sq.m"),
+        ("First floor built-up", "=  98.74 sq.m"),
+        ("Total FAR area = 24.21 + 98.74 + 98.74", "= 221.69 sq.m"),
+        ("Ground coverage = 98.74 / 307", "= 32.2 %"),
+        ("F.A.R. achieved = 221.69 / 307", "= 0.72 (72 %)"),
+        ("Height: GL to eaves +9.35 | to mid-roof +10.25 | ridge +11.15 m", ""),
+        ("Parking: 2 cars (2.5 x 5.0) + 2-wheelers under stilt - provided", ""),
+        ("Setbacks: front 5.00 | south 2.00 | north (nallah) 3.00 | rear 6.50", ""),
+        ("Balconies (2 x 3.09 sq.m, open, <=1.2 m projection) not counted in FAR.", ""),
+    ]
+    y = 112
+    for a, b in rows:
+        if b is None:
+            sh.text((22, y), a, 3.0, "A-TEXT", "l", bold=True)
+            y -= 5
+            continue
+        sh.text((22, y), a, 2.25, "A-TEXT", "l")
+        if b:
+            sh.text((118, y), b, 2.25, "A-TEXT", "l")
+        y -= 4.1
+    sh.text((22, y - 1.5), "NOTE: Stilt clear height 2.55 m below beams (3.00 m floor-to-floor). Exemption of stilt parking", 2.0, "A-TEXT", "l")
+    sh.text((22, y - 5.3), "and of rooms in stilt depends on ODP / GLDBCR-2010 (as amended) - values are assumed and must", 2.0, "A-TEXT", "l")
+    sh.text((22, y - 9.1), "be verified with Goa TCP / Panchayat before submission.", 2.0, "A-TEXT", "l")
+    return sh
+
+
+# ---------------------------------------------------------------- sheet 2: stilt
+def sheet_stilt():
+    sh = Sheet("STILT FLOOR PLAN (NEW)", 50, 2)
+    frame(sh)
+    north_arrow(sh, 395, 262)
+    p = Plan(sh, 62, 128)
+    # paving / open stilt
+    p.rect(0, 0, L, W, layer="A-HATCH", lw=0.1, fill=(0.95, 0.95, 0.93), stroke=False)
+    p.rect(0, 0, L, W, layer="A-ANNO", lw=0.2, dash=True)
+    p.columns()
+    # enclosed block walls
+    p.wall(6.055, 0, L, TE, [(6.9, 8.6, "W"), (9.9, 10.7, "W"), (12.4, 14.0, "W")])
+    p.wall(L - TE, TE, L, W - TE, [(1.2, 2.4, "W"), (5.0, 5.6, "V")])
+    p.wall(12.355, W - TE, L, W)
+    p.wall(6.055, TE, 6.17, YM1)
+    p.wall(6.17, YM0, 9.565, YM1)
+    p.wall(9.565, YM0, 12.355, YM1, [(9.85, 10.85, "D", D("a", -1))])
+    p.wall(12.355, YM0, L - TE, YM1)
+    p.wall(11.055, TE, 11.17, YM0, [(1.9, 2.8, "D", D("b", 1))])
+    p.wall(12.355, YM1, 12.47, W - TE, [(3.4, 4.1, "D", D("a", 1)), (4.6, 5.4, "D", D("b", 1))])
+    p.wall(12.47, 4.16, L - TE, 4.27)
+    p.stair("UP to GF (+3.15)", risers=18)
+    # cars
+    for y0 in (3.45, 0.42):
+        p.furn(0.45, y0, 5.45, y0 + 2.5)
+        p.text(2.95, y0 + 1.25 + 0.15, "CAR PARKING", 2.0, bold=True)
+        p.text(2.95, y0 + 1.25 - 0.3, "2.50 x 5.00", 1.8)
+    p.furn(6.4, 4.7, 11.9, 6.0)
+    p.text(9.15, 5.35, "2-WHEELER / VISITOR PARKING", 1.9)
+    p.text(9.15, 4.05, "PASSAGE TO ENTRANCE LOBBY", 1.7, color=(0.3, 0.3, 0.3))
+    p.room(10.31, 1.6, "ENTRANCE", "LOBBY 4.4 sq.m", 2.2)
+    p.room(13.22, 1.75, "HOME OFFICE", "4.10 x 2.93 = 12.0 sq.m", 2.4)
+    p.furn(13.2, 0.45, 14.9, 1.1, "DESK")
+    p.furn(11.4, 0.45, 11.9, 2.6, "SHELF", 1.3)
+    p.room(13.87, 5.3, "TOILET", "2.80 x 1.87 = 5.2 sq.m", 2.2)
+    p.furn(14.45, 4.4, 15.1, 5.0, "WC", 1.3)
+    p.room(13.87, 3.62, "UTILITY / PUMP", "2.5 sq.m", 1.9)
+    p.text(2.0, 3.21, "OPEN STILT", 1.6, color=(0.3, 0.3, 0.3))
+    # ramp at front
+    p.rect(-0.9, 0.4, 0, 6.0, layer="A-ANNO", lw=0.2)
+    for i in range(1, 6):
+        p.line(-0.9, 0.4 + i * 0.93, 0, 0.4 + i * 0.93, layer="A-ANNO", lw=0.1)
+    p.text(-0.45, 3.2, "RAMP 1:6  GL+0.00 to +0.15", 1.5, rot=90)
+    p.text(7.75, -1.15, "STILT FLOOR LEVEL +0.15 | FLOOR-TO-FLOOR 3.00 m | CLEAR BELOW BEAMS 2.55 m | COLUMNS 300 x 450 RCC (typ.)", 1.8)
+    p.overall_dims(chain=False)
+    for a, b in zip(COLS_X, COLS_X[1:] + [L - 0.45]):
+        pass
+    xs = [0, 4.32, 6.055, 9.565, 11.17, 12.355, L]
+    for a, b in zip(xs, xs[1:]):
+        sh.dim(p.P(a, W), p.P(b, W), 12)
+
+    notes = [
+        "STILT FLOOR - NEW (v3).  Wall: 230 mm external / 115 mm internal masonry. Columns & beams RCC as per structural design.",
+        "Open stilt for 2 cars (2.5 x 5.0 each) + 2-wheelers. Floor: 100 mm PCC with paver blocks / IPS, 1:100 slope to front drain.",
+        "Main entrance of the house shifted to the stilt ENTRANCE LOBBY - the dog-legged stair rises 18 x 167 mm risers to GF (+3.15).",
+        "Home office, toilet and utility/pump room are enclosed (counted in FAR). Sump (UG tank 5000 L) below utility; pump to OHT in roof.",
+    ]
+    for i, n in enumerate(notes):
+        sh.text((22, 108 - i * 5), n, 2.1, "A-TEXT", "l")
+    sh.text((22, 80), "ROOM SCHEDULE - STILT FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
+    sched = [("CAR PARKING (2 nos.)", "2.50 x 5.00 each"), ("ENTRANCE LOBBY", "1.49 x 2.93 = 4.4 sq.m"),
+             ("HOME OFFICE", "4.10 x 2.93 = 12.0 sq.m"), ("TOILET", "2.80 x 1.87 = 5.2 sq.m"),
+             ("UTILITY / PUMP", "2.80 x 0.89 = 2.5 sq.m"), ("STAIR", "3.28 x 2.93")]
+    for i, (a, b) in enumerate(sched):
+        x = 22 if i < 3 else 115
+        y = 73 - (i % 3) * 5
+        sh.text((x, y), a, 2.1, "A-TEXT", "l")
+        sh.text((x + 45, y), b, 2.1, "A-TEXT", "l")
+    return sh
+
+
+# ---------------------------------------------------------------- sheet 3: GF
+def sheet_gf():
+    sh = Sheet("GROUND FLOOR PLAN (+3.15)", 50, 3)
+    frame(sh)
+    north_arrow(sh, 395, 262)
+    p = Plan(sh, 62, 128)
+    p.balcony("FRONT BALCONY (new)")
+    p.ext_walls(
+        north=[(1.0, 2.6, "W"), (4.4, 6.0, "W"), (8.8, 10.4, "W"), (13.3, 14.3, "W")],
+        south=[(1.3, 2.7, "W"), (4.85, 5.55, "V"), (6.9, 8.6, "W"), (9.95, 10.65, "V"), (12.4, 14.0, "W")],
+        west=[(1.0, 2.4, "W"), (3.55, 4.6, "W"), (4.95, 5.95, "D", D("b", 1))],
+        east=[(1.2, 2.4, "W"), (3.38, 4.16, "D", D("a", -1)), (4.7, 5.6, "W")],
+    )
+    p.wall(TE, YM0, 4.375, YM1, [(3.0, 3.9, "D", D("b", -1))])
+    p.wall(9.45, YM0, 11.17, YM1, [(9.8, 10.6, "D", D("a", -1))])
+    p.wall(11.17, YM0, L - TE, YM1, [(13.0, 13.9, "D", D("a", -1))])
+    p.wall(4.26, TE, 4.375, YM0)
+    p.wall(6.055, TE, 6.17, YM0)
+    p.wall(4.375, 2.36, 6.055, 2.475, [(4.6, 5.4, "D", D("a", -1))])
+    p.wall(9.45, TE, 9.565, YM0)
+    p.wall(11.055, TE, 11.17, YM0)
+    p.wall(12.355, 4.16, 12.47, W - TE, [(4.6, 5.5, "D", D("b", -1))])
+    p.wall(12.47, 4.16, L - TE, 4.27)
+    p.stair("UP to FF", "DN to STILT")
+    p.line(7.56, YM1, 7.56, YN_IN, layer="A-ANNO", lw=0.12, dash=True)
+    p.line(12.355, YM1, 12.355, 4.16, layer="A-ANNO", lw=0.12, dash=True)
+    p.room(3.6, 4.9, "LIVING ROOM", "21.0 sq.m")
+    p.room(9.9, 4.2, "DINING AREA", "13.4 sq.m")
+    p.room(13.87, 5.4, "DEV GHAR", "5.2 sq.m", 2.2)
+    p.room(13.87, 3.7, "WASH / PASSAGE", "2.5 sq.m", 1.9)
+    p.room(1.25, 1.6, "BEDROOM", "11.8 sq.m", 2.2)
+    p.room(5.2, 1.35, "COMMON", "TOILET 3.6 sq.m", 1.9)
+    p.text(5.2, 2.8, "LOBBY", 1.7)
+    p.room(10.31, 1.6, "STORE", "4.3 sq.m", 2.1)
+    p.room(13.22, 1.8, "U-SHAPED KITCHEN", "12.0 sq.m", 2.2)
+    p.furn(1.3, 5.3, 3.6, 6.0, "SOFA")
+    p.furn(1.5, 3.4, 3.4, 3.8, "TV UNIT")
+    p.furn(8.6, 4.6, 10.4, 5.4, "TABLE")
+    p.furn(0.35, 2.4, 2.6, 3.0, "WARDROBE")
+    p.furn(2.3, 0.4, 4.1, 2.2, "BED")
+    p.furn(11.3, 0.35, 15.1, 0.95, "COUNTER / SINK")
+    p.furn(14.5, 1.0, 15.1, 2.9, "HOB", 1.4)
+    p.furn(11.3, 2.2, 11.9, 2.9, "FRIDGE", 1.2)
+    p.furn(14.65, 4.4, 15.15, 6.0, "MANDIR", 1.2)
+    p.overall_dims()
+    notes = [
+        "Wall: 230 mm external / 115 mm internal brick or block masonry. All room sizes are clear approx. sizes.",
+        "GF now at +3.15 above stilt. Former main door on west face opens to a new FRONT BALCONY (1.19 x 2.60, balustrade 1.05 m).",
+        "Main entry is via the stilt entrance lobby and internal stair (stair continues DN to stilt, UP to FF).",
+        "Doors D 1.00 / 0.90 / 0.80 m | Windows W: sill 0.90 m, arched heads (spring 1.90 m) | Floor-to-floor 3.10 m",
+    ]
+    for i, n in enumerate(notes):
+        sh.text((22, 108 - i * 5), n, 2.1, "A-TEXT", "l")
+    sh.text((22, 80), "ROOM SCHEDULE - GROUND FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
+    sched = [("LIVING ROOM", "7.33 x 2.87 = 21.0 sq.m"), ("BEDROOM", "4.03 x 2.93 = 11.8 sq.m"),
+             ("COMMON TOILET", "1.68 x 2.13 = 3.6 sq.m"), ("DINING AREA", "4.69 x 2.87 = 13.4 sq.m"),
+             ("U-SHAPED KITCHEN", "4.10 x 2.93 = 12.0 sq.m"), ("STORE", "1.49 x 2.93 = 4.3 sq.m"),
+             ("DEV GHAR", "2.80 x 1.87 = 5.2 sq.m"), ("WASH / PASSAGE", "2.80 x 0.88 = 2.5 sq.m"),
+             ("FRONT BALCONY", "1.19 x 2.60 = 3.1 sq.m")]
+    for i, (a, b) in enumerate(sched):
+        x = 22 + (i // 3) * 64
+        y = 73 - (i % 3) * 5
+        sh.text((x, y), a, 2.0, "A-TEXT", "l")
+        sh.text((x + 28, y), b, 2.0, "A-TEXT", "l")
+    return sh
+
+
+# ---------------------------------------------------------------- sheet 4: FF
+def sheet_ff():
+    sh = Sheet("FIRST FLOOR PLAN (+6.25)", 50, 4)
+    frame(sh)
+    north_arrow(sh, 395, 262)
+    p = Plan(sh, 62, 128)
+    p.balcony("BALCONY")
+    p.ext_walls(
+        north=[(1.0, 2.6, "W"), (4.4, 6.0, "W"), (7.8, 9.4, "W"), (11.0, 12.6, "W")],
+        south=[(1.3, 2.9, "W"), (4.85, 5.55, "V"), (6.9, 8.6, "W"), (9.95, 10.65, "V"), (12.4, 14.0, "W")],
+        west=[(1.0, 2.4, "W"), (4.0, 5.2, "D", D("b", 1))],
+        east=[(1.2, 2.4, "W"), (4.4, 5.6, "W")],
+    )
+    p.wall(TE, YM0, 4.375, YM1, [(3.0, 3.9, "D", D("b", -1))])
+    p.wall(11.17, YM0, L - TE, YM1, [(12.3, 13.2, "D", D("a", -1))])
+    p.wall(4.26, TE, 4.375, YM0, [(0.6, 1.35, "D", D("a", -1))])
+    p.wall(4.375, 2.36, 6.055, 2.475)
+    p.wall(6.055, TE, 6.17, YM0)
+    p.wall(9.45, TE, 9.565, YM0)
+    p.wall(9.565, 2.36, 11.055, 2.475)
+    p.wall(11.055, TE, 11.17, YM0, [(0.6, 1.35, "D", D("b", 1))])
+    p.stair("DN to GF", None)
+    p.line(6.17, YM0, 9.45, YM0, layer="A-STAIR", lw=0.35)
+    p.text(7.8, YM0 + 0.12, "SS RAILING 1.0 m", 1.4, layer="A-STAIR")
+    p.room(7.8, 4.9, "FAMILY LIVING HALL", "43.1 sq.m")
+    p.room(1.25, 1.6, "MASTER BEDROOM 1", "11.8 sq.m", 1.9)
+    p.room(5.2, 1.35, "TOILET 1", "3.6 sq.m", 1.9)
+    p.room(10.31, 1.35, "TOILET 2", "3.2 sq.m", 1.9)
+    p.room(12.3, 1.6, "MASTER BEDROOM 2", "12.0 sq.m", 1.9)
+    p.text(13.5, 5.9, "SITTING / STUDY", 1.7)
+    p.furn(1.0, 5.3, 3.5, 6.0, "SOFA 3-SEAT")
+    p.furn(4.6, 3.4, 6.4, 3.8, "TV UNIT")
+    p.furn(13.0, 4.3, 14.2, 5.3, "TABLE")
+    p.furn(0.35, 2.4, 2.6, 3.0, "WARDROBE")
+    p.furn(2.3, 0.4, 4.1, 2.2, "BED")
+    p.furn(13.45, 0.4, 15.1, 2.2, "BED")
+    p.furn(13.4, 2.45, 15.1, 3.0, "WARDROBE")
+    p.overall_dims()
+    notes = [
+        "FF at +6.25. First floor hall = 43 sq.m approx. Master BR 1 & 2 = approx. 12 sq.m each, each with attached toilet.",
+        "Balcony 1.19 m projection (classical balustrade 1.05 m) over front balcony of GF.",
+        "Roof: hipped RCC sloping slab with Mangalore tiles, eaves +9.35, ridge +11.15. OHT 2000 L in roof loft over stair,",
+        "solar water heater on south roof slope. Rainwater from eaves gutters to RWH pit (NE).",
+    ]
+    for i, n in enumerate(notes):
+        sh.text((22, 108 - i * 5), n, 2.1, "A-TEXT", "l")
+    sh.text((22, 80), "ROOM SCHEDULE - FIRST FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
+    sched = [("FAMILY LIVING HALL", "15.04 x 2.87 = 43.1 sq.m"), ("MASTER BEDROOM 1", "4.03 x 2.93 = 11.8 sq.m"),
+             ("TOILET 1", "1.68 x 2.13 = 3.6 sq.m"), ("MASTER BEDROOM 2", "4.10 x 2.93 = 12.0 sq.m"),
+             ("TOILET 2", "1.49 x 2.13 = 3.2 sq.m"), ("BALCONY", "1.19 x 2.60 = 3.1 sq.m")]
+    for i, (a, b) in enumerate(sched):
+        x = 22 + (i // 3) * 80
+        y = 73 - (i % 3) * 5
+        sh.text((x, y), a, 2.0, "A-TEXT", "l")
+        sh.text((x + 33, y), b, 2.0, "A-TEXT", "l")
+    return sh
+
+
+# ---------------------------------------------------------------- sheet 5: elevations
+class Elev(Plan):
+    """u = horizontal (m), z = height (m)."""
+
+    def win(self, u0, u1, z_floor, sill=0.9, spring=1.9, door=False, fill=(0.80, 0.86, 0.92)):
+        zb = z_floor + (0.0 if door else sill)
+        zs = z_floor + spring
+        r = (u1 - u0) / 2
+        pts = [self.P(u0, zb), self.P(u1, zb), self.P(u1, zs)]
+        for i in range(1, 16):
+            a = math.radians(i * 180 / 16)
+            pts.append(self.P((u0 + u1) / 2 + r * math.cos(a), zs + r * math.sin(a)))
+        pts.append(self.P(u0, zs))
+        self.sh.poly(pts, "A-ELEV", 0.3, fill=fill)
+        # frame + mullion + transom
+        self.line((u0 + u1) / 2, zb, (u0 + u1) / 2, zs + r, layer="A-ELEV", lw=0.15)
+        self.line(u0, zs, u1, zs, layer="A-ELEV", lw=0.15)
+        # moulded surround
+        pts2 = [self.P(u0 - 0.1, zb), self.P(u0 - 0.1, zs)]
+        for i in range(0, 17):
+            a = math.radians(180 - i * 180 / 16)
+            pts2.append(self.P((u0 + u1) / 2 + (r + 0.1) * math.cos(a), zs + (r + 0.1) * math.sin(a)))
+        pts2.append(self.P(u1 + 0.1, zb))
+        self.sh.poly(pts2, "A-ELEV", 0.18, closed=False)
+        if not door:
+            self.rect(u0 - 0.15, zb - 0.08, u1 + 0.15, zb, layer="A-ELEV", lw=0.2, fill=(1, 1, 1))
+
+    def balustrade(self, u0, u1, z, h=1.05):
+        self.rect(u0, z + h - 0.12, u1, z + h, layer="A-ELEV", lw=0.25, fill=(1, 1, 1))
+        self.rect(u0, z, u1, z + 0.12, layer="A-ELEV", lw=0.25, fill=(1, 1, 1))
+        n = int((u1 - u0) / 0.16)
+        for i in range(n):
+            uc = u0 + (i + 0.5) * (u1 - u0) / n
+            self.rect(uc - 0.04, z + 0.12, uc + 0.04, z + h - 0.12, layer="A-ELEV", lw=0.1)
+
+    def cornice(self, u0, u1, z, proj=0.15, depth=0.3):
+        self.rect(u0 - proj, z - depth, u1 + proj, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+        self.line(u0 - proj, z - depth / 2, u1 + proj, z - depth / 2, layer="A-ELEV", lw=0.12)
+
+    def hip_roof(self, u0, u1, hip_len, ov=0.6):
+        z0, z1 = LV["EAVES"], LV["RIDGE"]
+        pts = [self.P(u0 - ov, z0), self.P(u1 + ov, z0), self.P(u1 - hip_len, z1),
+               self.P(u0 + hip_len, z1)] if (u1 - u0) > 2 * hip_len else \
+              [self.P(u0 - ov, z0), self.P(u1 + ov, z0), self.P((u0 + u1) / 2, z1)]
+        self.sh.poly(pts, "A-ROOF", 0.4, fill=(0.55, 0.25, 0.20))
+        # tile courses
+        n = 8
+        for i in range(1, n):
+            z = z0 + (z1 - z0) * i / n
+            t = i / n
+            self.line(u0 - ov + (hip_len + ov) * t, z, u1 + ov - (hip_len + ov) * t, z,
+                      layer="A-ROOF", lw=0.08)
+
+
+def sheet_elev():
+    sh = Sheet("ELEVATIONS - FRONT (WEST) & SIDE (SOUTH)", 100, 5)
+    frame(sh)
+    # ---------------- front (west) elevation; u = 6.37 - y (north on left)
+    e = Elev(sh, 40, 135)
+    gl = LV["GL"]
+    e.line(-3.0, gl, 10.0, gl, layer="A-ELEV", lw=0.6)
+    # stilt: beam band + columns + dark void
+    e.rect(0, LV["STILT"], W, LV["GF"] - 0.45, layer="A-ELEV", lw=0.1, fill=(0.25, 0.25, 0.27))
+    e.rect(0, gl, W, LV["STILT"], layer="A-ELEV", lw=0.2, fill=(0.7, 0.7, 0.7))
+    for uc in (0.0, 3.16, W - 0.30):
+        e.rect(uc, LV["STILT"], uc + 0.30, LV["GF"] - 0.45, layer="A-ELEV", lw=0.3, fill=(0.96, 0.93, 0.86))
+        e.rect(uc - 0.05, LV["STILT"], uc + 0.35, LV["STILT"] + 0.3, layer="A-ELEV", lw=0.2, fill=(0.96, 0.93, 0.86))
+        e.rect(uc - 0.05, LV["GF"] - 0.75, uc + 0.35, LV["GF"] - 0.45, layer="A-ELEV", lw=0.2, fill=(0.96, 0.93, 0.86))
+    for u0 in (0.5, 3.5):  # cars
+        e.rect(u0, LV["STILT"] + 0.2, u0 + 2.2, LV["STILT"] + 1.5, layer="A-ELEV", lw=0.2, fill=(0.5, 0.5, 0.55))
+    # upper walls
+    e.rect(0, LV["GF"] - 0.45, W, LV["EAVES"], layer="A-ELEV", lw=0.45, fill=(0.96, 0.93, 0.86))
+    for z in (LV["GF"], LV["FF"]):
+        e.cornice(0, W, z + 0.05, 0.12, 0.25)
+    e.cornice(0, W, LV["EAVES"], 0.35, 0.4)
+    # openings (u = 6.37 - y)
+    e.win(6.37 - 2.4, 6.37 - 1.0, LV["GF"])          # GF bedroom
+    e.win(6.37 - 5.95, 6.37 - 4.95, LV["GF"], door=True)  # GF door to balcony
+    e.win(6.37 - 4.6, 6.37 - 3.55, LV["GF"])         # GF living
+    e.win(6.37 - 2.4, 6.37 - 1.0, LV["FF"])          # FF MBR1
+    e.win(6.37 - 5.2, 6.37 - 4.0, LV["FF"], door=True)    # FF balcony door
+    # balconies (projecting toward viewer)
+    for z in (LV["GF"], LV["FF"]):
+        u0, u1 = 6.37 - BAL[3], 6.37 - BAL[1]
+        e.rect(u0, z - 0.2, u1, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+        e.balustrade(u0, u1, z)
+    e.hip_roof(0, W, 3.185)
+    # level marks
+    for k, z in LV.items():
+        e.line(W + 0.8, z, W + 2.2, z, layer="A-DIMS", lw=0.15)
+        e.text(W + 2.3, z + (0.12 if k != "GL" else -0.2), f"{k} {z:+.2f}", 1.6, layer="A-DIMS", align="l")
+    e.text(W / 2, -2.0, "FRONT ELEVATION (WEST - ROAD SIDE)", 2.8, bold=True)
+    e.text(W / 2, -2.8, "SCALE 1:100", 1.8)
+    sh.dim(e.P(0, gl), e.P(W, gl), -7)
+
+    # ---------------- south elevation; u = x
+    s = Elev(sh, 175, 135)
+    s.line(-3.0, gl, L + 2.0, gl, layer="A-ELEV", lw=0.6)
+    s.rect(0, gl, L, LV["STILT"], layer="A-ELEV", lw=0.2, fill=(0.7, 0.7, 0.7))
+    s.rect(0, LV["STILT"], 6.055, LV["GF"] - 0.45, layer="A-ELEV", lw=0.1, fill=(0.25, 0.25, 0.27))
+    s.rect(6.055, LV["STILT"], L, LV["GF"] - 0.45, layer="A-ELEV", lw=0.3, fill=(0.93, 0.89, 0.80))
+    # rustication lines on enclosed stilt
+    for i in range(1, 6):
+        z = LV["STILT"] + i * 0.42
+        s.line(6.055, z, L, z, layer="A-ELEV", lw=0.08)
+    for cx in COLS_X[:2]:
+        s.rect(cx, LV["STILT"], cx + 0.45, LV["GF"] - 0.45, layer="A-ELEV", lw=0.3, fill=(0.96, 0.93, 0.86))
+    s.rect(0.6, LV["STILT"] + 0.2, 5.4, LV["STILT"] + 1.5, layer="A-ELEV", lw=0.2, fill=(0.5, 0.5, 0.55))
+    for a, b in ((6.9, 8.6), (9.9, 10.7), (12.4, 14.0)):
+        s.win(a, b, LV["STILT"], spring=1.75)
+    s.rect(0, LV["GF"] - 0.45, L, LV["EAVES"], layer="A-ELEV", lw=0.45, fill=(0.96, 0.93, 0.86))
+    for z in (LV["GF"], LV["FF"]):
+        s.cornice(0, L, z + 0.05, 0.12, 0.25)
+    s.cornice(0, L, LV["EAVES"], 0.35, 0.4)
+    for a, b in ((1.3, 2.7), (4.85, 5.55), (6.9, 8.6), (9.95, 10.65), (12.4, 14.0)):
+        s.win(a, b, LV["GF"], sill=(1.5 if b - a < 1 else 0.9))
+    for a, b in ((1.3, 2.9), (4.85, 5.55), (6.9, 8.6), (9.95, 10.65), (12.4, 14.0)):
+        s.win(a, b, LV["FF"], sill=(1.5 if b - a < 1 else 0.9))
+    for z in (LV["GF"], LV["FF"]):  # balconies in profile at west end
+        s.rect(BAL[0], z - 0.2, 0, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+        s.balustrade(BAL[0], 0, z)
+    s.hip_roof(0, L, 3.185)
+    s.text(L / 2, -2.0, "SIDE ELEVATION (SOUTH)", 2.8, bold=True)
+    s.text(L / 2, -2.8, "SCALE 1:100", 1.8)
+    sh.dim(s.P(0, gl), s.P(L, gl), -7)
+    sh.dim(s.P(L + 0.8, gl), s.P(L + 0.8, LV["GF"]), -6)
+    sh.dim(s.P(L + 0.8, LV["GF"]), s.P(L + 0.8, LV["FF"]), -6)
+    sh.dim(s.P(L + 0.8, LV["FF"]), s.P(L + 0.8, LV["EAVES"]), -6)
+    sh.dim(s.P(L + 0.8, LV["EAVES"]), s.P(L + 0.8, LV["RIDGE"]), -6)
+
+    notes = [
+        "FINISHES: external walls smooth cement plaster, ivory / cream acrylic emulsion; moulded cornice bands at floor levels and eaves;",
+        "arched window & door heads with moulded surrounds; classical cast balusters to balconies; hipped roof - Mangalore clay tiles",
+        "(terracotta red) on RCC sloping slab; stilt columns with base & capital mouldings; MS / powder-coated window frames.",
+        "LEVELS: GL 0.00 | stilt +0.15 | GF +3.15 | FF +6.25 | eaves +9.35 | ridge +11.15 | height to mid-roof +10.25 m.",
+    ]
+    for i, n in enumerate(notes):
+        sh.text((22, 88 - i * 5), n, 2.0, "A-TEXT", "l")
+    return sh
+
+
+# ---------------------------------------------------------------- writers
+def write_pdf(sheets, path):
+    c = rl_canvas.Canvas(path, pagesize=landscape(A3))
+    c.setTitle("Plot A-19 Candola - House Plans v3 (Stilt + G+1)")
+    for sh in sheets:
+        for kind, layer, d in sh.ents:
+            if kind == "line":
+                c.setStrokeColorRGB(*d["color"])
+                c.setLineWidth(d["lw"] * MM)
+                c.setDash(3, 2) if d["dash"] else c.setDash()
+                c.line(d["p"][0] * MM, d["p"][1] * MM, d["q"][0] * MM, d["q"][1] * MM)
+            elif kind == "poly":
+                pth = c.beginPath()
+                pts = d["pts"]
+                pth.moveTo(pts[0][0] * MM, pts[0][1] * MM)
+                for x, y in pts[1:]:
+                    pth.lineTo(x * MM, y * MM)
+                if d["closed"]:
+                    pth.close()
+                c.setDash(3, 2) if d["dash"] else c.setDash()
+                c.setStrokeColorRGB(*d["color"])
+                c.setLineWidth(d["lw"] * MM)
+                if d["fill"] is not None:
+                    c.setFillColorRGB(*d["fill"])
+                c.drawPath(pth, stroke=1 if d["stroke"] else 0, fill=1 if d["fill"] is not None else 0)
+            elif kind == "arc":
+                c.setDash()
+                c.setStrokeColorRGB(0, 0, 0)
+                c.setLineWidth(d["lw"] * MM)
+                (x, y), r = d["c"], d["r"]
+                ext = (d["a1"] - d["a0"]) % 360
+                c.arc((x - r) * MM, (y - r) * MM, (x + r) * MM, (y + r) * MM, d["a0"], ext)
+            elif kind == "circle":
+                c.setDash()
+                c.setStrokeColorRGB(0, 0, 0)
+                c.setLineWidth(d["lw"] * MM)
+                if d["fill"]:
+                    c.setFillColorRGB(*d["fill"])
+                c.circle(d["c"][0] * MM, d["c"][1] * MM, d["r"] * MM, stroke=1, fill=1 if d["fill"] else 0)
+            elif kind == "text":
+                c.saveState()
+                c.setFillColorRGB(*d["color"])
+                font = "Helvetica-Bold" if d["bold"] else "Helvetica"
+                size = d["h"] * MM * 1.35
+                c.setFont(font, size)
+                c.translate(d["p"][0] * MM, d["p"][1] * MM)
+                c.rotate(d["rot"])
+                if d["align"] == "c":
+                    c.drawCentredString(0, -size * 0.35, d["s"])
+                elif d["align"] == "l":
+                    c.drawString(0, -size * 0.35, d["s"])
+                else:
+                    c.drawRightString(0, -size * 0.35, d["s"])
+                c.restoreState()
+        c.showPage()
+    c.save()
+
+
+LAYERS = {
+    "A-WALL": 7, "A-COLS": 7, "A-DOOR": 1, "A-GLAZ": 5, "A-FURN": 8, "A-TEXT": 7, "A-DIMS": 3,
+    "A-ANNO": 7, "A-SITE": 1, "A-FRAME": 7, "A-ELEV": 7, "A-ROOF": 30, "A-HATCH": 9, "A-STAIR": 4,
+}
+
+
+def write_dxf(sheets, path):
+    doc = ezdxf.new("R2010", setup=True)
+    doc.header["$INSUNITS"] = 4  # millimetres
+    doc.header["$MEASUREMENT"] = 1
+    for n, col in LAYERS.items():
+        doc.layers.add(n, color=col)
+    msp = doc.modelspace()
+    offset_x = 0.0
+    for sh in sheets:
+        s = sh.scale
+
+        def T(p):
+            return (offset_x + p[0] * s, p[1] * s)
+
+        for kind, layer, d in sh.ents:
+            attrs = {"layer": layer}
+            if kind == "line":
+                if d["dash"]:
+                    attrs["linetype"] = "DASHED"
+                    attrs["ltscale"] = s / 10
+                msp.add_line(T(d["p"]), T(d["q"]), dxfattribs=attrs)
+            elif kind == "poly":
+                pts = [T(p) for p in d["pts"]]
+                if d["fill"] is not None and layer in ("A-WALL", "A-COLS", "A-ROOF", "A-HATCH", "A-ANNO", "A-STAIR") \
+                        and d["fill"] != (1, 1, 1):
+                    h = msp.add_hatch(dxfattribs={"layer": layer if layer != "A-ANNO" else "A-HATCH"})
+                    h.paths.add_polyline_path(pts, is_closed=True)
+                    if layer == "A-HATCH":
+                        h.dxf.color = 254
+                if d["stroke"]:
+                    if d["dash"]:
+                        attrs["linetype"] = "DASHED"
+                        attrs["ltscale"] = s / 10
+                    msp.add_lwpolyline(pts, close=d["closed"], dxfattribs=attrs)
+            elif kind == "arc":
+                c = T(d["c"])
+                msp.add_arc(c, d["r"] * s, d["a0"], d["a1"], dxfattribs=attrs)
+            elif kind == "circle":
+                msp.add_circle(T(d["c"]), d["r"] * s, dxfattribs=attrs)
+            elif kind == "text":
+                al = {"c": TextEntityAlignment.MIDDLE_CENTER, "l": TextEntityAlignment.MIDDLE_LEFT,
+                      "r": TextEntityAlignment.MIDDLE_RIGHT}[d["align"]]
+                t = msp.add_text(d["s"], height=d["h"] * s * 0.9, rotation=d["rot"], dxfattribs=attrs)
+                t.set_placement(T(d["p"]), align=al)
+        offset_x += (PW + 40) * s
+    doc.saveas(path)
+
+
+def main():
+    sheets = [sheet_site(), sheet_stilt(), sheet_gf(), sheet_ff(), sheet_elev()]
+    write_pdf(sheets, os.path.join(OUT, NAME + ".pdf"))
+    write_dxf(sheets, os.path.join(OUT, NAME + ".dxf"))
+    print("written", NAME)
+
+
+if __name__ == "__main__":
+    main()
