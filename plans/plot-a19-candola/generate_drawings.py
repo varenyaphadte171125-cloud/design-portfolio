@@ -14,7 +14,7 @@ from reportlab.lib.pagesizes import A3, landscape
 from reportlab.pdfgen import canvas as rl_canvas
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-NAME = "Plot_A19_House_Plans_TCP_v5_Stilt"
+NAME = "Plot_A19_House_Plans_TCP_v6_Stilt"
 DATE = "25-12-2026"
 PW, PH = 420.0, 297.0  # A3 landscape, mm
 MM = 72 / 25.4
@@ -28,6 +28,9 @@ BAL = (-1.19, 3.45, 0.0, 6.05)  # front balcony rect (x0,y0,x1,y1)
 
 LV = dict(GL=0.0, STILT=0.15, GF=3.15, FF=6.25, EAVES=9.35, RIDGE=11.15)
 
+FF_FRONT = (-1.19, 0.0, 0.0, W)          # v6 full-width FF front balcony
+BOW = (2.0, 4.37, -1.50)                 # bowed centre: y0, y1, max projection (x)
+FRONT_COLS = [(-1.36, 2.42), (-1.36, 3.95)]  # columns under the bow (centre x, y), dia 0.28
 COLS_X = [0.0, 4.095, 9.30, 12.25, 15.05]   # left edge of 0.45-long columns
 COLS_Y = [0.0, 3.06, 6.07]                  # bottom edge of 0.30-wide columns
 
@@ -104,17 +107,17 @@ def frame(sh, subtitle_lines=()):
     sh.text((x0 + 3, 57.5), "Survey No./Sub-Div. No. 17/1, Candola Village, Ponda Taluka, Goa", 2.3,
             "A-TEXT", "l")
     sh.text((x0 + 3, 45.5), sh.title, 3.6, "A-TEXT", "l", bold=True)
-    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 5     REV v5 (VASTU)",
+    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 6     REV v6 (FRONT BALCONY)",
             2.3, "A-TEXT", "l")
     sh.text((x0 + 3, 29), "OWNER: ______________________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 108, 29), "TCP / PANCHAYAT SEAL: ____________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 3, 15), "ARCHITECT / ENGINEER (Reg. No.): ______________________", 2.6, "A-TEXT", "l")
     # revision box
     sh.rect(x0, 70, x1, 84, layer="A-FRAME", lw=0.35)
-    sh.text((x0 + 3, 81.4), "REV v5 - 25-12-2026: Vastu - Dev Ghar kept in NE, stilt toilet out of NE, sump NE, OHT SW, kitchen fit-out.", 1.8, "A-TEXT", "l")
-    sh.text((x0 + 3, 78.6), "REV v4 - 25-12-2026: Client mark-up - balconies (GF 4, FF 2), FF suite, box windows, glazed stair.", 1.8, "A-TEXT", "l")
-    sh.text((x0 + 3, 75.8), "REV v3 - 12-12-2026: Stilt floor added; building raised 3.00 m; hipped tiled roof.", 1.8, "A-TEXT", "l")
-    sh.text((x0 + 3, 73.0), "REV v2 - 07-12-2026: G+1 issue for TCP.", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 81.4), "REV v6 - 25-12-2026: FF full-width front balcony with bowed centre on 2 columns; front elevation per photo (sheet 6).", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 78.6), "REV v5 - 25-12-2026: Vastu - Dev Ghar kept in NE, stilt toilet out of NE, sump NE, OHT SW, kitchen fit-out.", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 75.8), "REV v4 - 25-12-2026: Client mark-up - balconies (GF 4, FF 2), FF suite, box windows, glazed stair.", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 73.0), "REV v3 - 12-12-2026: Stilt floor added; building raised 3.00 m; hipped tiled roof.  REV v2 - 07-12-2026: G+1 issue.", 1.8, "A-TEXT", "l")
 
 
 def north_arrow(sh, cx, cy, r=8):
@@ -198,6 +201,21 @@ class Plan:
             a2 = math.degrees(math.atan2(p2[1] - c[1], p2[0] - c[0]))
             s, e = (a1, a2) if (a2 - a1) % 360 < 180 else (a2, a1)
             sh.arc(c, w * self.k, s, e, "A-DOOR", 0.18)
+        elif kind == "DD":
+            # pair of leaves, one hinged at each jamb, swinging to side opt['side']
+            sh.line(Q(a, t0), Q(a, t1), "A-DOOR", 0.25)
+            sh.line(Q(b, t0), Q(b, t1), "A-DOOR", 0.25)
+            side = opt.get("side", 1)
+            tface = t1 if side > 0 else t0
+            w = (b - a) / 2
+            for hinge, other in ((a, a + w), (b, b - w)):
+                c = Q(hinge, tface)
+                p1, p2 = Q(other, tface), Q(hinge, tface + side * w)
+                sh.line(c, p2, "A-DOOR", 0.3)
+                a1 = math.degrees(math.atan2(p1[1] - c[1], p1[0] - c[0]))
+                a2 = math.degrees(math.atan2(p2[1] - c[1], p2[0] - c[0]))
+                st, en = (a1, a2) if (a2 - a1) % 360 < 180 else (a2, a1)
+                sh.arc(c, w * self.k, st, en, "A-DOOR", 0.18)
         elif kind == "O":
             sh.line(Q(a, t0), Q(a, t1), "A-WALL", 0.25)
             sh.line(Q(b, t0), Q(b, t1), "A-WALL", 0.25)
@@ -245,6 +263,32 @@ class Plan:
         self.text((x0 + x1) / 2, (y0 + y1) / 2 + 0.25, label, 1.7, rot=90)
         self.text((x0 + x1) / 2 - 0.3, (y0 + y1) / 2 + 0.25, "3.1 sq.m", 1.5, rot=90)
 
+    def bow_outline(self, inset=0.0):
+        x0, y0, x1, y1 = FF_FRONT
+        b0, b1, bx = BOW
+        xe = x0 - inset * 0 + inset
+        pts = [(x1, y0 + inset), (x0 + inset, y0 + inset), (x0 + inset, b0)]
+        r = (b1 - b0) / 2
+        for i in range(1, 24):
+            t = math.pi * i / 24
+            yy = (b0 + b1) / 2 - r * math.cos(t)
+            pts.append((x0 + inset + (bx - x0) * math.sin(t), yy))
+        pts += [(x0 + inset, b1), (x0 + inset, y1 - inset), (x1, y1 - inset)]
+        return pts
+
+    def front_bow_balcony(self):
+        self.sh.poly([self.P(*q) for q in self.bow_outline()], "A-WALL", 0.3, fill=(1, 1, 1))
+        self.sh.poly([self.P(*q) for q in self.bow_outline(0.1)], "A-WALL", 0.15, closed=False)
+        self.text(-0.6, 5.3, "FRONT BALCONY", 1.5, rot=90)
+        self.text(-0.6, 1.0, "BALCONY", 1.4, rot=90)
+        self.text(-0.95, 3.18, "BOW", 1.3, rot=90)
+
+    def front_columns(self, label=True):
+        for cx, cy in FRONT_COLS:
+            self.sh.circle(self.P(cx, cy), 0.14 * self.k, "A-COLS", 0.3, fill=(0.2, 0.2, 0.2))
+        if label:
+            self.text(-1.36, 1.6, "COL.", 1.2, rot=90)
+
     def balc(self, x0, y0, x1, y1, label="BALCONY"):
         self.rect(x0, y0, x1, y1, layer="A-WALL", lw=0.3, fill=(1, 1, 1))
         vert = (y1 - y0) > (x1 - x0)
@@ -272,10 +316,10 @@ class Plan:
         if "E" not in skip:
             self.wall(L - TE, TE, L, W - TE, east)
 
-    def overall_dims(self, chain=True, bot=-14):
+    def overall_dims(self, chain=True, bot=-14, left=26):
         sh = self.sh
         sh.dim(self.P(0, 0), self.P(L, 0), bot)
-        sh.dim(self.P(0, 0), self.P(0, W), 26)
+        sh.dim(self.P(0, 0), self.P(0, W), left)
         if chain:
             xs = [0, 4.375, 6.17, 9.45, 11.17, L]
             for a, b in zip(xs, xs[1:]):
@@ -313,6 +357,8 @@ def sheet_site():
     p.text(bx + L / 2, by + W / 2 + 0.9, "PROPOSED STILT + G+1 RESIDENTIAL BUILDING", 3.0, bold=True)
     p.text(bx + L / 2, by + W / 2 + 0.1, "Footprint 6.37 x 15.50 = 98.74 sq.m", 2.3)
     p.text(bx + L / 2, by + W / 2 - 0.6, "Stilt: 2-car parking + lobby | GF + FF residence | hipped tiled roof", 2.0)
+    p.rect(bx + FF_FRONT[0], by + 0.0, bx, by + W, layer="A-WALL", lw=0.3, dash=True, color=(0, 0.3, 0.8))  # v6 FF front
+    p.rect(bx + BOW[2], by + BOW[0], bx + FF_FRONT[0], by + BOW[1], layer="A-WALL", lw=0.3, dash=True, color=(0, 0.3, 0.8))
     for (x0, y0, x1, y1, _lbl) in GF_BALC + FF_BALC:  # v4 balconies
         p.rect(bx + x0, by + y0, bx + x1, by + y1, layer="A-WALL", lw=0.3, dash=True, color=(0, 0.3, 0.8))
     p.text(bx + 9.5, by + W + 0.6, "balconies (dashed)", 1.4, color=(0, 0.3, 0.8))
@@ -374,7 +420,7 @@ def sheet_site():
         ("Height: GL to eaves +9.35 | to mid-roof +10.25 | ridge +11.15 m", ""),
         ("Parking: 2 cars (2.5 x 5.0) + 2-wheelers under stilt - provided", ""),
         ("Setbacks: front 5.00 | south 2.00 | north (nallah) 3.00 | rear 6.50", ""),
-        ("Balconies (GF 5, FF 3 nos.; open, <=1.19 m projection) not counted in FAR.", ""),
+        ("Balconies (GF 5, FF 3 nos.; open) not counted in FAR. FF front bow projects 1.50 m.", ""),
         ("South balconies 0.90 m deep in the 2.00 m side setback - verify permissibility.", ""),
     ]
     y = 112
@@ -415,6 +461,7 @@ def sheet_stilt():
     p.rect(0, 0, L, W, layer="A-HATCH", lw=0.1, fill=(0.95, 0.95, 0.93), stroke=False)
     p.rect(0, 0, L, W, layer="A-ANNO", lw=0.2, dash=True)
     p.columns()
+    p.front_columns()
     # enclosed block walls
     p.wall(6.055, 0, L, TE, [(6.9, 8.6, "W"), (9.9, 10.7, "W"), (12.4, 14.0, "W")])
     p.wall(L - TE, TE, L, W - TE, [(1.2, 2.4, "W"), (5.0, 5.6, "V")])
@@ -497,6 +544,7 @@ def sheet_gf():
     north_arrow(sh, 395, 262)
     p = Plan(sh, 62, 122)
     p.balcony("FRONT BALCONY")
+    p.front_columns()
     for b in GF_BALC:
         p.balc(*b)
     p.ext_walls(
@@ -544,7 +592,7 @@ def sheet_gf():
     p.furn(13.95, 2.35, 15.1, 2.95, "SINK (NE)", 1.2)
     p.furn(14.5, 1.0, 15.1, 2.2, "HOB (E)", 1.2)
     p.furn(11.3, 2.2, 11.9, 2.9, "FRIDGE", 1.2)
-    p.overall_dims(bot=-24)
+    p.overall_dims(bot=-24, left=37)
     notes = [
         "v5 VASTU: Dev Ghar kept in NE (idol on E wall, devotee faces E); kitchen SE, cook faces E, sink NE / fridge NW of kitchen;",
         "bedroom SW (bed head to S); living NW; stair in S, climbing clockwise; common toilet S-W zone, none in NE / centre.",
@@ -573,17 +621,17 @@ def sheet_ff():
     frame(sh)
     north_arrow(sh, 395, 262)
     p = Plan(sh, 62, 122)
-    p.balcony("BALCONY")
+    p.front_bow_balcony()
+    p.front_columns(label=False)
     for b in FF_BALC:
         p.balc(*b)
-    p.boxwin(-0.6, 0.9, 0.0, 2.3)        # MBR 1 west
     p.boxwin(L, 0.5, L + 0.6, 1.6)       # suite east (bed side)
     p.boxwin(L, 4.4, L + 0.6, 5.6)       # suite east (sitting)
     p.ext_walls(
         north=[(1.0, 2.6, "W"), (4.4, 6.0, "W"), (7.8, 9.4, "W"), (12.0, 13.6, "W")],
         south=[(1.1, 1.9, "D", D("a", 1)), (2.4, 3.6, "W"), (4.85, 5.55, "V"), (6.4, 9.2, "W"),
                (9.95, 10.65, "V"), (12.5, 13.5, "D", D("a", 1)), (13.8, 14.6, "W")],
-        west=[(0.9, 2.3, "W"), (4.0, 5.2, "D", D("b", 1))],
+        west=[(0.4, 1.1, "W"), (1.5, 2.7, "DD", {"side": -1}), (3.67, 4.87, "DD", {"side": -1}), (5.27, 5.97, "W")],
         east=[(0.5, 1.6, "W"), (4.4, 5.6, "W")],
     )
     p.wall(TE, YM0, 4.375, YM1, [(3.0, 3.9, "D", D("b", -1))])
@@ -613,13 +661,12 @@ def sheet_ff():
     p.text(12.45, 1.95, "DRESSING", 1.4)
     p.furn(12.1, 5.5, 13.9, 6.1, "STUDY TABLE", 1.3)
     p.furn(14.1, 4.3, 15.15, 5.4, "SITTING", 1.3)
-    p.text(-0.95, 1.6, "BOX WINDOW", 1.2, rot=90)
     p.text(L + 0.35, 3.0, "BOX WINDOWS", 1.2, rot=90)
-    p.overall_dims(bot=-24)
+    p.overall_dims(bot=-24, left=37)
     notes = [
         "v4 (client mark-up): Master Bedroom 2 merged with sitting area into a MASTER SUITE (wardrobe, dressing area, attached",
         "washroom, study table, south balcony); new wall with door between hall and suite. New south balcony to Master BR 1.",
-        "Box windows (0.60 m) to MBR 1 (W) and suite (E). Stair south wall fully glazed (steps visible from outside).",
+        "v6: full-width FRONT BALCONY (W) to hall & MBR 1 with bowed centre on 2 columns, arched French doors (as photo); box windows E.",
         "VASTU: Master BR 1 in SW (bed head S). Roof: hipped, Mangalore tiles; OHT 2000 L in roof loft at SW corner (Vastu).",
     ]
     for i, n in enumerate(notes):
@@ -627,7 +674,7 @@ def sheet_ff():
     sh.text((22, 71), "ROOM SCHEDULE - FIRST FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
     sched = [("FAMILY LIVING HALL", "10.83 x 2.87 = 31.1 sq.m"), ("MASTER BEDROOM 1", "4.03 x 2.93 = 11.8 sq.m"),
              ("TOILET 1", "1.68 x 2.13 = 3.6 sq.m"), ("MASTER SUITE", "4.10 x 5.91 = 24.2 sq.m"),
-             ("WASHROOM (suite)", "1.49 x 2.13 = 3.2 sq.m"), ("BALCONIES", "front + 2 south (0.90 m)")]
+             ("WASHROOM (suite)", "1.49 x 2.13 = 3.2 sq.m"), ("BALCONIES", "front full-width + 2 south")]
     for i, (a, b) in enumerate(sched):
         x = 22 + (i // 3) * 80
         y = 64 - (i % 3) * 5
@@ -671,6 +718,25 @@ class Elev(Plan):
             uc = u0 + (i + 0.5) * (u1 - u0) / n
             self.rect(uc - 0.04, z + 0.12, uc + 0.04, z + h - 0.12, layer="A-ELEV", lw=0.1)
 
+    def iron_railing(self, u0, u1, z, h=1.05, piers=()):
+        dark = (0.12, 0.12, 0.12)
+        self.rect(u0, z + h - 0.06, u1, z + h, layer="A-ELEV", lw=0.25, fill=dark)
+        self.rect(u0, z + 0.05, u1, z + 0.1, layer="A-ELEV", lw=0.2, fill=dark)
+        n = int((u1 - u0) / 0.1)
+        for i in range(n + 1):
+            uu = u0 + i * (u1 - u0) / n
+            self.line(uu, z + 0.1, uu, z + h - 0.06, layer="A-ELEV", lw=0.08)
+        m = int((u1 - u0) / 0.3)
+        for i in range(m):  # scrollwork
+            uc = u0 + (i + 0.5) * (u1 - u0) / m
+            self.sh.circle(self.P(uc, z + h * 0.55), 0.11 * self.k, "A-ELEV", 0.15)
+            self.sh.circle(self.P(uc, z + h * 0.25), 0.06 * self.k, "A-ELEV", 0.12)
+        for pu in piers:  # stone piers with planters
+            self.rect(pu, z, pu + 0.2, z + h + 0.08, layer="A-ELEV", lw=0.25, fill=(0.93, 0.89, 0.80))
+            self.sh.poly([self.P(pu - 0.02, z + h + 0.08), self.P(pu + 0.22, z + h + 0.08),
+                          self.P(pu + 0.17, z + h + 0.25), self.P(pu + 0.03, z + h + 0.25)],
+                         "A-ELEV", 0.15, fill=(0.75, 0.40, 0.25))
+
     def cornice(self, u0, u1, z, proj=0.15, depth=0.3):
         self.rect(u0 - proj, z - depth, u1 + proj, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
         self.line(u0 - proj, z - depth / 2, u1 + proj, z - depth / 2, layer="A-ELEV", lw=0.12)
@@ -690,55 +756,119 @@ class Elev(Plan):
                       layer="A-ROOF", lw=0.08)
 
 
+def draw_front(sh, ox, oy, big=False):
+    """Front (west) elevation; u = 6.37 - y (north on the left)."""
+    e = Elev(sh, ox, oy)
+    gl, st, gf, ff, ev = LV["GL"], LV["STILT"], LV["GF"], LV["FF"], LV["EAVES"]
+    cream, stone = (0.96, 0.93, 0.86), (0.93, 0.89, 0.80)
+    e.line(-3.0 if not big else -2.0, gl, 10.0 if not big else 7.4, gl, layer="A-ELEV", lw=0.6)
+    # ---- stilt
+    e.rect(0, st, W, gf - 0.45, layer="A-ELEV", lw=0.1, fill=(0.25, 0.25, 0.27))
+    e.rect(-1.6, gl, W, st, layer="A-ELEV", lw=0.2, fill=(0.7, 0.7, 0.7))
+    for uc in (0.0, 3.16, W - 0.30):
+        e.rect(uc, st, uc + 0.30, gf - 0.45, layer="A-ELEV", lw=0.3, fill=cream)
+        e.rect(uc - 0.05, st, uc + 0.35, st + 0.3, layer="A-ELEV", lw=0.2, fill=cream)
+        e.rect(uc - 0.05, gf - 0.75, uc + 0.35, gf - 0.45, layer="A-ELEV", lw=0.2, fill=cream)
+    for u0 in (0.5, 3.5):  # cars
+        e.rect(u0, st + 0.2, u0 + 2.2, st + 1.5, layer="A-ELEV", lw=0.2, fill=(0.5, 0.5, 0.55))
+    # ---- walls, bands
+    e.rect(0, gf - 0.45, W, ev, layer="A-ELEV", lw=0.45, fill=cream)
+    e.cornice(0, W, gf + 0.05, 0.12, 0.25)
+    # ---- GF (unchanged)
+    e.win(6.37 - 2.4, 6.37 - 1.0, gf)
+    e.win(6.37 - 5.95, 6.37 - 4.95, gf, door=True)
+    e.win(6.37 - 4.6, 6.37 - 3.55, gf)
+    u0, u1 = 6.37 - BAL[3], 6.37 - BAL[1]
+    e.rect(u0, gf - 0.2, u1, gf, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+    e.balustrade(u0, u1, gf)
+    # ---- FF as photo: pilasters with lamps, arched French doors & windows
+    for pu in (0.0, 3.08, W - 0.22):
+        e.rect(pu, ff, pu + 0.22, ev - 0.4, layer="A-ELEV", lw=0.25, fill=stone)
+        e.rect(pu - 0.03, ev - 0.55, pu + 0.25, ev - 0.4, layer="A-ELEV", lw=0.2, fill=stone)
+        e.rect(pu + 0.06, ff + 2.0, pu + 0.16, ff + 2.3, layer="A-ELEV", lw=0.15, fill=(1.0, 0.85, 0.45))
+    for a, b in ((0.4, 1.1), (5.27, 5.97)):
+        e.win(a, b, ff, sill=0.9, spring=1.9, fill=(0.35, 0.32, 0.30))
+        e.line((a + b) / 2 - 0.12, ff + 0.9, (a + b) / 2 - 0.12, ff + 2.1, layer="A-ELEV", lw=0.1)
+        e.line((a + b) / 2 + 0.12, ff + 0.9, (a + b) / 2 + 0.12, ff + 2.1, layer="A-ELEV", lw=0.1)
+    for a, b in ((1.5, 2.7), (3.67, 4.87)):
+        e.win(a, b, ff, door=True, spring=2.0, fill=(0.35, 0.32, 0.30))
+        r, cu = (b - a) / 2, (a + b) / 2
+        for k in (1, 3):  # glazing bars
+            e.line(a + k * (b - a) / 4, ff, a + k * (b - a) / 4, ff + 2.0, layer="A-ELEV", lw=0.1)
+        for ang in (30, 60, 120, 150):  # sunburst bars in the arch
+            t = math.radians(ang)
+            e.line(cu, ff + 2.0, cu + r * math.cos(t), ff + 2.0 + r * math.sin(t), layer="A-ELEV", lw=0.1)
+        e.rect(cu - 0.08, ff + 2.0 + r + 0.02, cu + 0.08, ff + 2.0 + r + 0.2, layer="A-ELEV", lw=0.2, fill=stone)  # keystone
+    # ---- FF full-width balcony with bowed centre on two columns
+    b0, b1 = 6.37 - BOW[1], 6.37 - BOW[0]          # bow in u
+    cu = (b0 + b1) / 2
+    e.rect(0, ff - 0.25, W, ff, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+    pts = [e.P(b0, ff)]
+    for i in range(0, 21):
+        t = math.pi * i / 20
+        pts.append(e.P(b0 + (b1 - b0) * i / 20, ff - 0.25 - 0.35 * math.sin(t)))
+    pts.append(e.P(b1, ff))
+    sh.poly(pts, "A-ELEV", 0.35, fill=(1, 1, 1))
+    for cxu in (6.37 - FRONT_COLS[0][1], 6.37 - FRONT_COLS[1][1]):
+        e.rect(cxu - 0.14, st, cxu + 0.14, ff - 0.45, layer="A-ELEV", lw=0.3, fill=cream)
+        e.rect(cxu - 0.22, st, cxu + 0.22, st + 0.35, layer="A-ELEV", lw=0.25, fill=stone)
+        e.rect(cxu - 0.22, ff - 0.6, cxu + 0.22, ff - 0.45, layer="A-ELEV", lw=0.25, fill=stone)
+        e.rect(cxu - 0.18, ff - 0.68, cxu + 0.18, ff - 0.6, layer="A-ELEV", lw=0.2, fill=stone)
+    e.iron_railing(0, W, ff, piers=(0.0, cu - 0.1, W - 0.2))
+    # ---- side balconies in profile (north left, south right)
+    e.rect(-1.19, gf - 0.2, 0, gf, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+    e.balustrade(-1.19, 0, gf)
+    for z in (gf, ff):
+        e.rect(W, z - 0.2, W + 0.9, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+        e.balustrade(W, W + 0.9, z)
+    # ---- eaves cornice with dentils, hipped roof, central pediment
+    e.cornice(0, W, ev, 0.35, 0.4)
+    for i in range(int((W + 0.6) / 0.18)):
+        uu = -0.3 + i * 0.18
+        e.rect(uu, ev - 0.38, uu + 0.09, ev - 0.26, layer="A-ELEV", lw=0.08, fill=(1, 1, 1))
+    e.hip_roof(0, W, 3.185)
+    pc0, pc1 = cu - 1.35, cu + 1.35
+    e.rect(pc0, ev, pc1, ev + 1.0, layer="A-ELEV", lw=0.35, fill=cream)
+    sh.circle(e.P(cu, ev + 0.5), 0.28 * e.k, "A-ELEV", 0.25)        # relief medallion
+    e.line(cu - 0.85, ev + 0.5, cu - 0.32, ev + 0.5, layer="A-ELEV", lw=0.15)
+    e.line(cu + 0.32, ev + 0.5, cu + 0.85, ev + 0.5, layer="A-ELEV", lw=0.15)
+    e.cornice(pc0, pc1, ev + 1.15, 0.2, 0.15)
+    sh.poly([e.P(pc0 - 0.35, ev + 1.15), e.P(pc1 + 0.35, ev + 1.15), e.P(cu, LV["RIDGE"] + 0.05)],
+            "A-ROOF", 0.35, fill=(0.55, 0.25, 0.20))
+    # ---- level marks, title
+    for k, z in LV.items():
+        if big and k in ("GL", "STILT"):
+            continue  # would run into the title block
+        e.line(W + 1.2, z, W + 2.4, z, layer="A-DIMS", lw=0.15)
+        e.text(W + 2.5, z + (0.12 if k != "GL" else -0.2), f"{k} {z:+.2f}", 1.6, layer="A-DIMS", align="l")
+    e.text(W / 2, -2.0 if not big else -1.0, "FRONT ELEVATION (WEST - ROAD SIDE)", 2.8 if not big else 3.6, bold=True)
+    e.text(W / 2, -2.8 if not big else -1.6, f"SCALE 1:{sh.scale}", 1.8 if not big else 2.4)
+    sh.dim(e.P(0, gl), e.P(W, gl), -7 if not big else -9)
+    return e
+
+
+def sheet_front_detail():
+    sh = Sheet("FRONT ELEVATION (WEST) - FIRST FLOOR AS REFERENCE PHOTO", 50, 6)
+    frame(sh)
+    draw_front(sh, 52, 50, big=True)
+    notes = [
+        "FF FRONT (v6, per client photo): full-width balcony 1.19 m to family hall & Master BR 1, with a",
+        "bowed centre (1.50 m) carried on 2 classical columns 280 dia. from GL; ornamental wrought-iron",
+        "railing 1.05 m between stone piers with planters; arched French doors with sunburst glazing bars",
+        "and keystones; arched side windows; stone pilasters with wall lamps; dentil eaves cornice;",
+        "central pediment with relief medallion and tiled gable. Bow projection in 5.00 m front setback",
+        "and column foundations to be verified with TCP / structural engineer.",
+    ]
+    for i, n in enumerate(notes):
+        sh.text((232, 150 - i * 5), n, 2.0, "A-TEXT", "l")
+    return sh
+
+
 def sheet_elev():
     sh = Sheet("ELEVATIONS - FRONT (WEST) & SIDE (SOUTH)", 100, 5)
     frame(sh)
-    # ---------------- front (west) elevation; u = 6.37 - y (north on left)
-    e = Elev(sh, 40, 135)
+    draw_front(sh, 40, 135)
     gl = LV["GL"]
-    e.line(-3.0, gl, 10.0, gl, layer="A-ELEV", lw=0.6)
-    # stilt: beam band + columns + dark void
-    e.rect(0, LV["STILT"], W, LV["GF"] - 0.45, layer="A-ELEV", lw=0.1, fill=(0.25, 0.25, 0.27))
-    e.rect(0, gl, W, LV["STILT"], layer="A-ELEV", lw=0.2, fill=(0.7, 0.7, 0.7))
-    for uc in (0.0, 3.16, W - 0.30):
-        e.rect(uc, LV["STILT"], uc + 0.30, LV["GF"] - 0.45, layer="A-ELEV", lw=0.3, fill=(0.96, 0.93, 0.86))
-        e.rect(uc - 0.05, LV["STILT"], uc + 0.35, LV["STILT"] + 0.3, layer="A-ELEV", lw=0.2, fill=(0.96, 0.93, 0.86))
-        e.rect(uc - 0.05, LV["GF"] - 0.75, uc + 0.35, LV["GF"] - 0.45, layer="A-ELEV", lw=0.2, fill=(0.96, 0.93, 0.86))
-    for u0 in (0.5, 3.5):  # cars
-        e.rect(u0, LV["STILT"] + 0.2, u0 + 2.2, LV["STILT"] + 1.5, layer="A-ELEV", lw=0.2, fill=(0.5, 0.5, 0.55))
-    # upper walls
-    e.rect(0, LV["GF"] - 0.45, W, LV["EAVES"], layer="A-ELEV", lw=0.45, fill=(0.96, 0.93, 0.86))
-    for z in (LV["GF"], LV["FF"]):
-        e.cornice(0, W, z + 0.05, 0.12, 0.25)
-    e.cornice(0, W, LV["EAVES"], 0.35, 0.4)
-    # openings (u = 6.37 - y)
-    e.win(6.37 - 2.4, 6.37 - 1.0, LV["GF"])          # GF bedroom
-    e.win(6.37 - 5.95, 6.37 - 4.95, LV["GF"], door=True)  # GF door to balcony
-    e.win(6.37 - 4.6, 6.37 - 3.55, LV["GF"])         # GF living
-    e.win(6.37 - 2.4, 6.37 - 1.0, LV["FF"])          # FF MBR1
-    e.win(6.37 - 5.2, 6.37 - 4.0, LV["FF"], door=True)    # FF balcony door
-    # balconies (projecting toward viewer)
-    for z in (LV["GF"], LV["FF"]):
-        u0, u1 = 6.37 - BAL[3], 6.37 - BAL[1]
-        e.rect(u0, z - 0.2, u1, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
-        e.balustrade(u0, u1, z)
-    # v4: side balconies seen in profile (north on left, south on right)
-    e.rect(-1.19, LV["GF"] - 0.2, 0, LV["GF"], layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
-    e.balustrade(-1.19, 0, LV["GF"])
-    for z in (LV["GF"], LV["FF"]):
-        e.rect(W, z - 0.2, W + 0.9, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
-        e.balustrade(W, W + 0.9, z)
-    # v4: FF box window to MBR 1
-    e.rect(6.37 - 2.4, LV["FF"] + 0.75, 6.37 - 0.8, LV["FF"] + 2.75, layer="A-ELEV", lw=0.4)
-    e.rect(6.37 - 2.5, LV["FF"] + 2.75, 6.37 - 0.7, LV["FF"] + 2.9, layer="A-ELEV", lw=0.3, fill=(0.55, 0.25, 0.20))
-    e.hip_roof(0, W, 3.185)
-    # level marks
-    for k, z in LV.items():
-        e.line(W + 0.8, z, W + 2.2, z, layer="A-DIMS", lw=0.15)
-        e.text(W + 2.3, z + (0.12 if k != "GL" else -0.2), f"{k} {z:+.2f}", 1.6, layer="A-DIMS", align="l")
-    e.text(W / 2, -2.0, "FRONT ELEVATION (WEST - ROAD SIDE)", 2.8, bold=True)
-    e.text(W / 2, -2.8, "SCALE 1:100", 1.8)
-    sh.dim(e.P(0, gl), e.P(W, gl), -7)
 
     # ---------------- south elevation; u = x
     s = Elev(sh, 175, 135)
@@ -781,9 +911,11 @@ def sheet_elev():
     s.rect(L, LV["GF"] - 0.2, L + 1.19, LV["GF"], layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
     s.balustrade(L, L + 1.19, LV["GF"])
     s.rect(L, LV["FF"] + 0.75, L + 0.6, LV["FF"] + 2.75, layer="A-ELEV", lw=0.4, fill=(0.78, 0.85, 0.92))
-    for z in (LV["GF"], LV["FF"]):  # balconies in profile at west end
-        s.rect(BAL[0], z - 0.2, 0, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
-        s.balustrade(BAL[0], 0, z)
+    s.rect(BAL[0], LV["GF"] - 0.2, 0, LV["GF"], layer="A-ELEV", lw=0.3, fill=(1, 1, 1))  # GF front balcony
+    s.balustrade(BAL[0], 0, LV["GF"])
+    s.rect(BOW[2], LV["FF"] - 0.6, 0, LV["FF"], layer="A-ELEV", lw=0.3, fill=(1, 1, 1))   # FF bowed balcony
+    s.iron_railing(BOW[2], 0, LV["FF"])
+    s.rect(-1.5, LV["STILT"], -1.22, LV["FF"] - 0.6, layer="A-ELEV", lw=0.3, fill=(0.96, 0.93, 0.86))  # columns
     s.hip_roof(0, L, 3.185)
     s.text(L / 2, -2.0, "SIDE ELEVATION (SOUTH)", 2.8, bold=True)
     s.text(L / 2, -2.8, "SCALE 1:100", 1.8)
@@ -917,7 +1049,7 @@ def write_dxf(sheets, path):
 
 
 def main():
-    sheets = [sheet_site(), sheet_stilt(), sheet_gf(), sheet_ff(), sheet_elev()]
+    sheets = [sheet_site(), sheet_stilt(), sheet_gf(), sheet_ff(), sheet_elev(), sheet_front_detail()]
     write_pdf(sheets, os.path.join(OUT, NAME + ".pdf"))
     write_dxf(sheets, os.path.join(OUT, NAME + ".dxf"))
     print("written", NAME)
