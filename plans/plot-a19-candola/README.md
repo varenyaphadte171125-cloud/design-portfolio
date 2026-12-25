@@ -4,10 +4,15 @@ Revision **v4** (25-12-2026): the v3 stilt + G+1 set updated to the client's han
 
 | File | What it is |
 |---|---|
-| `Plot_A19_House_Plans_TCP_v6_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
-| `Plot_A19_House_Plans_TCP_v6_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
+| `Plot_A19_House_Plans_TCP_v7_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
+| `Plot_A19_House_Plans_TCP_v7_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
 | Renders | Front and side elevation renders were made in Higgsfield (in the user's Higgsfield library), in the style of the client's reference image |
 | `generate_drawings.py` | Parametric source: `pip install ezdxf reportlab && python3 generate_drawings.py` rebuilds the PDF + DXF |
+
+## What changed in v7 (GF front balcony per photo)
+- **GF front balcony** now runs the full 6.37 m width of the road (west) side, 1.19 m deep, serving both the bedroom and the living room. It is now 7.6 sq.m; before, it was 3.1 sq.m and served the living room only.
+- The bedroom and the living room each get a pair of **arched French doors** onto the balcony, plus a small arched window.
+- **GF front elevation** redrawn after the reference photo: a cast classical balustrade between stone piers with planters, keystones on the arches, and stone pilasters with wall lamps. The ground floor now matches the first floor.
 
 ## What changed in v6 (front balcony per photo)
 - **FF front balcony** runs the full 6.37 m width of the west (road) face, 1.19 m deep, serving the family hall and Master BR 1. It has a **bowed centre** projecting 1.50 m, carried on **2 classical columns** (280 dia.) that rise from ground level through the stilt. The columns are shown on the stilt and GF plans.
