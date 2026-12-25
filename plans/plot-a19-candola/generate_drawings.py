@@ -14,7 +14,7 @@ from reportlab.lib.pagesizes import A3, landscape
 from reportlab.pdfgen import canvas as rl_canvas
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-NAME = "Plot_A19_House_Plans_TCP_v4_Stilt"
+NAME = "Plot_A19_House_Plans_TCP_v5_Stilt"
 DATE = "25-12-2026"
 PW, PH = 420.0, 297.0  # A3 landscape, mm
 MM = 72 / 25.4
@@ -104,15 +104,15 @@ def frame(sh, subtitle_lines=()):
     sh.text((x0 + 3, 57.5), "Survey No./Sub-Div. No. 17/1, Candola Village, Ponda Taluka, Goa", 2.3,
             "A-TEXT", "l")
     sh.text((x0 + 3, 45.5), sh.title, 3.6, "A-TEXT", "l", bold=True)
-    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 5     REV v4 (CLIENT MARK-UP)",
+    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 5     REV v5 (VASTU)",
             2.3, "A-TEXT", "l")
     sh.text((x0 + 3, 29), "OWNER: ______________________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 108, 29), "TCP / PANCHAYAT SEAL: ____________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 3, 15), "ARCHITECT / ENGINEER (Reg. No.): ______________________", 2.6, "A-TEXT", "l")
     # revision box
     sh.rect(x0, 70, x1, 84, layer="A-FRAME", lw=0.35)
-    sh.text((x0 + 3, 81.4), "REV v4 - 25-12-2026: Client mark-up - balconies added (GF 4, FF 2), Dev Ghar moved, dining merged,", 1.8, "A-TEXT", "l")
-    sh.text((x0 + 3, 78.6), "FF Master BR 2 + sitting merged into suite, box windows, glazed stair (steps visible).", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 81.4), "REV v5 - 25-12-2026: Vastu - Dev Ghar kept in NE, stilt toilet out of NE, sump NE, OHT SW, kitchen fit-out.", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 78.6), "REV v4 - 25-12-2026: Client mark-up - balconies (GF 4, FF 2), FF suite, box windows, glazed stair.", 1.8, "A-TEXT", "l")
     sh.text((x0 + 3, 75.8), "REV v3 - 12-12-2026: Stilt floor added; building raised 3.00 m; hipped tiled roof.", 1.8, "A-TEXT", "l")
     sh.text((x0 + 3, 73.0), "REV v2 - 07-12-2026: G+1 issue for TCP.", 1.8, "A-TEXT", "l")
 
@@ -365,7 +365,7 @@ def sheet_site():
         ("Stilt floor gross (6.37 x 15.50)", "=  98.74 sq.m"),
         ("   - open parking / driveway under stilt (exempt)", "=  58.48 sq.m"),
         ("   - stair + entrance lobby (exempt)", "=  16.05 sq.m"),
-        ("   - home office + toilet + utility (counted)", "=  24.21 sq.m"),
+        ("   - home office + toilet + pump room (counted)", "=  24.21 sq.m"),
         ("Ground floor built-up (6.37 x 15.50)", "=  98.74 sq.m"),
         ("First floor built-up", "=  98.74 sq.m"),
         ("Total FAR area = 24.21 + 98.74 + 98.74", "= 221.69 sq.m"),
@@ -390,6 +390,18 @@ def sheet_site():
     sh.text((22, y - 1.5), "NOTE: Stilt clear height 2.55 m below beams (3.00 m floor-to-floor). Exemption of stilt parking", 2.0, "A-TEXT", "l")
     sh.text((22, y - 5.3), "and of rooms in stilt depends on ODP / GLDBCR-2010 (as amended) - values are assumed and must", 2.0, "A-TEXT", "l")
     sh.text((22, y - 9.1), "be verified with Goa TCP / Panchayat before submission.", 2.0, "A-TEXT", "l")
+    vastu = [
+        "Dev Ghar / pooja - NE (Ishanya), idol on E wall",
+        "Kitchen - SE (Agni), cook faces E; sink NE, fridge NW",
+        "Master bedroom - SW (FF Master BR 1); GF bedroom SW",
+        "Living - NW | Dining - N, next to kitchen",
+        "Stair - S, climbs clockwise | Toilets - S / W, none in NE",
+        "Main entry - N face of stilt lobby | Parking - W / NW",
+        "Sump & RWH pit - NE | Septic tank - NW | OHT - SW",
+    ]
+    sh.text((220, 118), "VASTU ZONING (west-facing plot, road on W)", 2.5, "A-TEXT", "l", bold=True)
+    for i, v in enumerate(vastu):
+        sh.text((220, 113 - i * 3.8), "- " + v, 2.0, "A-TEXT", "l")
     return sh
 
 
@@ -411,9 +423,10 @@ def sheet_stilt():
     p.wall(6.17, YM0, 9.565, YM1)
     p.wall(9.565, YM0, 12.355, YM1, [(9.85, 10.85, "D", D("a", -1))])
     p.wall(12.355, YM0, L - TE, YM1)
-    p.wall(11.055, TE, 11.17, YM0, [(1.9, 2.8, "D", D("b", 1))])
-    p.wall(12.355, YM1, 12.47, W - TE, [(3.4, 4.1, "D", D("a", 1)), (4.6, 5.4, "D", D("b", 1))])
-    p.wall(12.47, 4.16, L - TE, 4.27)
+    p.wall(11.055, TE, 11.17, YM0, [(0.5, 1.25, "D", D("a", 1)), (2.25, 3.05, "D", D("b", 1))])
+    p.wall(11.17, 2.0, 12.785, 2.115)            # stilt toilet moved out of NE (Vastu)
+    p.wall(12.67, TE, 12.785, 2.0)
+    p.wall(12.355, YM1, 12.47, W - TE, [(4.4, 5.2, "D", D("a", 1))])
     p.stair("UP to GF (+3.15)", risers=18)
     # cars
     for y0 in (3.45, 0.42):
@@ -424,19 +437,20 @@ def sheet_stilt():
     p.text(9.15, 5.35, "2-WHEELER / VISITOR PARKING", 1.9)
     p.text(9.15, 4.05, "PASSAGE TO ENTRANCE LOBBY", 1.7, color=(0.3, 0.3, 0.3))
     p.room(10.31, 1.6, "ENTRANCE", "LOBBY 4.4 sq.m", 2.2)
-    p.room(13.22, 1.75, "HOME OFFICE", "4.10 x 2.93 = 12.0 sq.m", 2.4)
-    p.furn(13.2, 0.45, 14.9, 1.1, "DESK")
-    p.furn(11.4, 0.45, 11.9, 2.6, "SHELF", 1.3)
-    p.room(13.87, 5.3, "TOILET", "2.80 x 1.87 = 5.2 sq.m", 2.2)
-    p.furn(14.45, 4.4, 15.1, 5.0, "WC", 1.3)
-    p.room(13.87, 3.62, "UTILITY / PUMP", "2.5 sq.m", 1.9)
+    p.room(14.0, 2.3, "HOME OFFICE", "9.0 sq.m", 2.3)
+    p.furn(13.2, 0.4, 14.9, 1.05, "DESK (face N/E)", 1.3)
+    p.room(11.9, 1.25, "TOILET", "2.6 sq.m", 1.8)
+    p.furn(11.3, 0.35, 11.9, 0.9, "WC", 1.1)
+    p.room(14.25, 5.0, "PUMP ROOM", "+ SUMP (UG tank)", 1.9)
+    sh.circle(p.P(13.87, 4.0), 0.35 * p.k, "A-ANNO", 0.25)
+    p.text(13.87, 4.0, "SUMP", 1.2)
     p.text(2.0, 3.21, "OPEN STILT", 1.6, color=(0.3, 0.3, 0.3))
     # ramp at front
     p.rect(-0.9, 0.4, 0, 6.0, layer="A-ANNO", lw=0.2)
     for i in range(1, 6):
         p.line(-0.9, 0.4 + i * 0.93, 0, 0.4 + i * 0.93, layer="A-ANNO", lw=0.1)
     p.text(-0.45, 3.2, "RAMP 1:6  GL+0.00 to +0.15", 1.5, rot=90)
-    p.text(7.75, -1.15, "STILT FLOOR LEVEL +0.15 | FLOOR-TO-FLOOR 3.00 m | CLEAR BELOW BEAMS 2.55 m | COLUMNS 300 x 450 RCC (typ.)", 1.8)
+    p.text(7.75, 6.65, "STILT FLOOR LEVEL +0.15 | FLOOR-TO-FLOOR 3.00 m | CLEAR BELOW BEAMS 2.55 m | COLUMNS 300 x 450 RCC (typ.)", 1.8)
     p.overall_dims(chain=False)
     for a, b in zip(COLS_X, COLS_X[1:] + [L - 0.45]):
         pass
@@ -448,14 +462,14 @@ def sheet_stilt():
         "STILT FLOOR - NEW (v3).  Wall: 230 mm external / 115 mm internal masonry. Columns & beams RCC as per structural design.",
         "Open stilt for 2 cars (2.5 x 5.0 each) + 2-wheelers. Floor: 100 mm PCC with paver blocks / IPS, 1:100 slope to front drain.",
         "Main entrance of the house shifted to the stilt ENTRANCE LOBBY - the dog-legged stair rises 18 x 167 mm risers to GF (+3.15).",
-        "Home office, toilet and utility/pump room are enclosed (counted in FAR). Sump (UG tank 5000 L) below utility; pump to OHT in roof.",
+        "VASTU: no toilet in NE - stilt toilet moved to S (off lobby); NE corner = pump room with sump (water in NE); main entry faces N.",
     ]
     for i, n in enumerate(notes):
         sh.text((22, 108 - i * 5), n, 2.1, "A-TEXT", "l")
     sh.text((22, 80), "ROOM SCHEDULE - STILT FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
     sched = [("CAR PARKING (2 nos.)", "2.50 x 5.00 each"), ("ENTRANCE LOBBY", "1.49 x 2.93 = 4.4 sq.m"),
-             ("HOME OFFICE", "4.10 x 2.93 = 12.0 sq.m"), ("TOILET", "2.80 x 1.87 = 5.2 sq.m"),
-             ("UTILITY / PUMP", "2.80 x 0.89 = 2.5 sq.m"), ("STAIR", "3.28 x 2.93")]
+             ("HOME OFFICE", "4.10 x 2.93 - WC = 9.0 sq.m"), ("TOILET", "1.50 x 1.77 = 2.6 sq.m"),
+             ("PUMP ROOM + SUMP (NE)", "2.80 x 2.87 = 8.0 sq.m"), ("STAIR", "3.28 x 2.93")]
     for i, (a, b) in enumerate(sched):
         x = 22 if i < 3 else 115
         y = 73 - (i % 3) * 5
@@ -468,7 +482,7 @@ def sheet_stilt():
 GF_BALC = [  # (x0, y0, x1, y1, label)  - v4 balconies from client mark-up
     (0.9, W, 3.1, W + 1.19, "BALCONY (LIVING)"),
     (8.3, W, 10.7, W + 1.19, "BALCONY (DINING)"),
-    (L, 4.0, L + 1.19, 6.0, "BALCONY"),
+    (L, 2.9, L + 1.19, 4.6, "BALCONY (E)"),
     (12.9, -0.90, L, 0.0, "KITCHEN BALCONY"),
 ]
 FF_BALC = [
@@ -486,11 +500,12 @@ def sheet_gf():
     for b in GF_BALC:
         p.balc(*b)
     p.ext_walls(
-        north=[(1.5, 2.5, "D", D("a", 1)), (9.0, 10.0, "D", D("a", 1)), (11.3, 12.3, "W"), (13.3, 14.3, "W")],
+        north=[(1.5, 2.5, "D", D("a", 1)), (4.4, 6.0, "W"), (9.0, 10.0, "D", D("a", 1)), (10.9, 11.9, "W"),
+               (13.3, 14.3, "W")],
         south=[(1.3, 2.7, "W"), (4.85, 5.55, "V"), (6.4, 9.2, "W"), (9.95, 10.65, "V"), (11.5, 12.6, "W"),
                (13.3, 14.1, "D", D("a", -1))],
         west=[(1.0, 2.4, "W"), (3.55, 4.6, "W"), (4.95, 5.95, "D", D("b", 1))],
-        east=[(1.2, 2.4, "W"), (3.45, 3.95, "V"), (4.5, 5.5, "D", D("a", 1))],
+        east=[(1.2, 2.4, "W"), (3.38, 4.16, "D", D("b", 1)), (4.7, 5.6, "W")],
     )
     # spine: bedroom | lobby (door from living) | stair (door to dining) | store
     p.wall(TE, YM0, 4.375, YM1, [(3.0, 3.9, "D", D("b", -1))])
@@ -502,46 +517,47 @@ def sheet_gf():
     p.wall(4.375, 2.36, 6.055, 2.475, [(4.6, 5.4, "D", D("a", -1))])
     p.wall(9.45, TE, 9.565, YM0)
     p.wall(11.055, TE, 11.17, YM0)
-    # living / dining partition with door, and relocated dev ghar (no window)
+    # living / dining partition with door; DEV GHAR kept in its original NE corner (Vastu: Ishanya)
     p.wall(6.94, YM1, 7.055, YN_IN, [(3.35, 4.15, "D", D("a", 1))])
-    p.wall(4.885, 4.27, 5.0, YN_IN)
-    p.wall(4.885, 4.16, 6.94, 4.27, [(5.6, 6.4, "D", D("a", 1))])
+    p.wall(12.355, 4.16, 12.47, YN_IN, [(4.6, 5.5, "D", D("b", -1))])
+    p.wall(12.47, 4.16, L - TE, 4.27)
     p.stair("UP to FF", "DN to STILT")
     p.text(7.8, 1.0, "GLAZED - STEPS VISIBLE", 1.4, layer="A-STAIR", color=(0, 0.3, 0.7))
-    p.room(1.6, 4.7, "LIVING ROOM", "15.2 sq.m")
-    p.room(5.97, 5.35, "DEV GHAR", "3.6 sq.m", 2.0)
-    p.text(5.97, 4.6, "(no window)", 1.4)
-    p.room(10.6, 4.0, "DINING AREA", "23.6 sq.m (incl. wash)")
+    p.room(3.6, 4.6, "LIVING ROOM", "19.3 sq.m")
+    p.room(13.87, 5.4, "DEV GHAR (NE)", "5.2 sq.m", 2.0)
+    p.room(13.5, 3.72, "WASH / PASSAGE", "", 1.7)
+    p.room(11.2, 3.95, "DINING AREA", "15.2 sq.m", 2.3)
     p.room(2.2, 1.6, "BEDROOM", "11.8 sq.m", 2.2)
     p.room(5.2, 1.35, "COMMON", "TOILET 3.6 sq.m", 1.9)
     p.text(5.2, 2.8, "LOBBY", 1.7)
     p.room(10.31, 1.6, "STORE", "4.3 sq.m", 2.1)
     p.room(13.22, 1.8, "U-SHAPED KITCHEN", "12.0 sq.m", 2.2)
-    p.furn(2.8, 5.45, 4.7, 6.05, "SOFA")
+    p.furn(3.0, 5.45, 5.4, 6.05, "SOFA")
     p.furn(0.6, 3.4, 2.4, 3.8, "TV UNIT")
-    p.furn(3.2, 4.5, 4.3, 5.1, "TABLE", 1.3)
-    p.furn(5.3, 5.85, 6.7, 6.1, "MANDIR", 1.1)
-    p.furn(9.2, 4.7, 11.4, 5.5, "DINING TABLE (6)")
-    p.furn(14.3, 3.32, 15.25, 3.9, "WASH BASIN", 1.1)
+    p.furn(4.6, 4.3, 5.7, 4.9, "TABLE", 1.3)
+    p.furn(14.65, 4.4, 15.15, 6.0, "MANDIR", 1.2)
+    p.furn(8.6, 4.75, 10.8, 5.55, "DINING TABLE (6)")
+    p.furn(12.55, 3.32, 13.25, 3.9, "BASIN", 1.1)
     p.furn(0.35, 2.4, 2.6, 3.0, "WARDROBE")
     p.furn(2.3, 0.4, 4.1, 2.2, "BED")
-    p.furn(11.3, 0.35, 15.1, 0.95, "COUNTER / SINK")
-    p.furn(14.5, 1.0, 15.1, 2.9, "HOB", 1.4)
+    p.furn(11.3, 0.35, 15.1, 0.95, "COUNTER")
+    p.furn(13.95, 2.35, 15.1, 2.95, "SINK (NE)", 1.2)
+    p.furn(14.5, 1.0, 15.1, 2.2, "HOB (E)", 1.2)
     p.furn(11.3, 2.2, 11.9, 2.9, "FRIDGE", 1.2)
     p.overall_dims(bot=-24)
     notes = [
-        "v4 (client mark-up): Dev Ghar moved next to living room (no window); living / dining partition wall with door; stair & lobby",
-        "closed off by a wall along the spine (doors to lobby & dining); old Dev Ghar + wash passage merged into dining with wash basin.",
-        "New balconies: living (N), dining (N), dining (E), kitchen (S, 0.90 m). East back door removed (GF is now above the stilt).",
-        "Stair south wall fully glazed (steps visible from outside). Doors D 1.00 / 0.90 / 0.80 m | Windows sill 0.90 m | F-F 3.10 m",
+        "v5 VASTU: Dev Ghar kept in NE (idol on E wall, devotee faces E); kitchen SE, cook faces E, sink NE / fridge NW of kitchen;",
+        "bedroom SW (bed head to S); living NW; stair in S, climbing clockwise; common toilet S-W zone, none in NE / centre.",
+        "Living / dining partition with door; stair & lobby closed by spine wall. Balconies: living (N), dining (N), wash (E), kitchen (S 0.90).",
+        "Stair south wall fully glazed (steps visible). Doors D 1.00 / 0.90 / 0.80 m | Windows sill 0.90 m | Floor-to-floor 3.10 m",
     ]
     for i, n in enumerate(notes):
         sh.text((22, 94 - i * 5), n, 2.1, "A-TEXT", "l")
     sh.text((22, 71), "ROOM SCHEDULE - GROUND FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
-    sched = [("LIVING ROOM", "6.71 x 2.87 - DG = 15.2 sq.m"), ("BEDROOM", "4.03 x 2.93 = 11.8 sq.m"),
-             ("COMMON TOILET", "1.68 x 2.13 = 3.6 sq.m"), ("DINING (incl. wash)", "8.22 x 2.87 = 23.6 sq.m"),
+    sched = [("LIVING ROOM", "6.71 x 2.87 = 19.3 sq.m"), ("BEDROOM", "4.03 x 2.93 = 11.8 sq.m"),
+             ("COMMON TOILET", "1.68 x 2.13 = 3.6 sq.m"), ("DINING AREA", "5.30 x 2.87 = 15.2 sq.m"),
              ("U-SHAPED KITCHEN", "4.10 x 2.93 = 12.0 sq.m"), ("STORE", "1.49 x 2.93 = 4.3 sq.m"),
-             ("DEV GHAR", "1.94 x 1.87 = 3.6 sq.m"), ("BALCONIES", "4 new + front"),
+             ("DEV GHAR (NE)", "2.80 x 1.87 = 5.2 sq.m"), ("WASH / PASSAGE", "2.80 x 0.88 = 2.5 sq.m"),
              ("FRONT BALCONY", "1.19 x 2.60 = 3.1 sq.m")]
     for i, (a, b) in enumerate(sched):
         x = 22 + (i // 3) * 64
@@ -604,7 +620,7 @@ def sheet_ff():
         "v4 (client mark-up): Master Bedroom 2 merged with sitting area into a MASTER SUITE (wardrobe, dressing area, attached",
         "washroom, study table, south balcony); new wall with door between hall and suite. New south balcony to Master BR 1.",
         "Box windows (0.60 m) to MBR 1 (W) and suite (E). Stair south wall fully glazed (steps visible from outside).",
-        "Roof: hipped RCC slab with Mangalore tiles, eaves +9.35, ridge +11.15. OHT 2000 L in roof loft over stair.",
+        "VASTU: Master BR 1 in SW (bed head S). Roof: hipped, Mangalore tiles; OHT 2000 L in roof loft at SW corner (Vastu).",
     ]
     for i, n in enumerate(notes):
         sh.text((22, 94 - i * 5), n, 2.1, "A-TEXT", "l")

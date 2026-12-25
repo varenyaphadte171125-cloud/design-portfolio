@@ -4,10 +4,18 @@ Revision **v4** (25-12-2026): the v3 stilt + G+1 set updated to the client's han
 
 | File | What it is |
 |---|---|
-| `Plot_A19_House_Plans_TCP_v4_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
-| `Plot_A19_House_Plans_TCP_v4_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
+| `Plot_A19_House_Plans_TCP_v5_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
+| `Plot_A19_House_Plans_TCP_v5_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
 | Renders | Front and side elevation renders were made in Higgsfield (in the user's Higgsfield library), in the style of the client's reference image |
 | `generate_drawings.py` | Parametric source: `pip install ezdxf reportlab && python3 generate_drawings.py` rebuilds the PDF + DXF |
+
+## What changed in v5 (Vastu)
+- **Dev Ghar kept in its original NE corner** (Ishanya), with the idol on the east wall. This replaces the v4 move next to the living room. The wash passage is restored, with a basin, and the east balcony now opens off it.
+- **GF:** living room 19.3 sq.m (NW), dining 15.2 sq.m (north, next to the kitchen). In the SE kitchen the hob is on the east wall, so the cook faces east; the sink is in the kitchen's NE corner and the fridge in its NW corner.
+- **Stilt:** the toilet is moved out of the NE corner into the south, off the lobby. The NE corner is now a pump room with the sump (water in the NE). The home office is now 9.0 sq.m.
+- **Roof:** the overhead tank is moved to the SW corner of the roof loft.
+- A **Vastu zoning** summary is added on sheet 1: pooja NE, kitchen SE, master bedroom SW, living NW, stair S (climbs clockwise), no toilet in NE, sump and RWH NE, septic NW, OHT SW.
+- **Still to check against Vastu:** the FF master suite is in the SE, and there are balconies on the south side. Both follow the client mark-up.
 
 ## What changed in v4 (client mark-up)
 - **Balconies.** GF: living (north), dining (north), dining (east), kitchen (south, 0.90 m deep), plus the existing front balcony. FF: Master BR 1 (south) and master suite (south), both 0.90 m deep, plus the existing front balcony. All are drawn dashed on the site plan and shown on both elevations.
