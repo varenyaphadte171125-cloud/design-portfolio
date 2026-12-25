@@ -1,15 +1,22 @@
 # Plot A-19, Candola (Ponda, Goa): Stilt + G+1 residence
 
-Revision **v3**: the v2 G+1 TCP set with a **stilt floor** added.
+Revision **v4** (25-12-2026): the v3 stilt + G+1 set updated to the client's hand mark-up (balconies, GF re-planning, FF master suite).
 
 | File | What it is |
 |---|---|
-| `Plot_A19_House_Plans_TCP_v3_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
-| `Plot_A19_House_Plans_TCP_v3_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
+| `Plot_A19_House_Plans_TCP_v4_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
+| `Plot_A19_House_Plans_TCP_v4_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
 | Renders | Front and side elevation renders were made in Higgsfield (in the user's Higgsfield library), in the style of the client's reference image |
 | `generate_drawings.py` | Parametric source: `pip install ezdxf reportlab && python3 generate_drawings.py` rebuilds the PDF + DXF |
 
-## What changed from v2
+## What changed in v4 (client mark-up)
+- **Balconies.** GF: living (north), dining (north), dining (east), kitchen (south, 0.90 m deep), plus the existing front balcony. FF: Master BR 1 (south) and master suite (south), both 0.90 m deep, plus the existing front balcony. All are drawn dashed on the site plan and shown on both elevations.
+- **GF.** Dev Ghar moved next to the living room, with no window. A new wall with a door separates living and dining. The stair and lobby are closed off from the living area by a wall along the spine, with doors to the lobby and to the dining. The old Dev Ghar and wash passage are merged into the dining area (23.6 sq.m) with a wash basin. The east back door is removed, because GF is now above the stilt.
+- **FF.** Master Bedroom 2 is merged with the sitting area into a 24.2 sq.m **master suite**: wardrobe, dressing area, attached washroom, study table and south balcony. A new wall with a door separates the suite from the hall, which is now 31.1 sq.m. Box windows added to MBR 1 (west) and the suite (east).
+- **Stair.** The south wall is fully glazed on GF and FF, so the steps are visible from outside.
+- **Not done yet:** the "interchange" note under the GF common toilet / stair. Swapping the stair and toilet would move the stair over the stilt's second car bay, so this needs confirming first.
+
+## What changed in v3 (from v2)
 - **New stilt floor** (+0.15, 3.00 m floor to floor, 2.55 m clear below beams): open parking for 2 cars (2.5 × 5.0) plus 2-wheelers, an entrance lobby, the dog-legged stair continued down, a 12 sq.m home office, a toilet and a utility/pump room. The RCC grid uses 300 × 450 columns.
 - The building is now 3.00 m higher: GF +3.15, FF +6.25, eaves +9.35, ridge +11.15 (10.25 m to mid-roof).
 - The main entry moves to the stilt lobby. The old GF west door now opens onto a new front balcony (1.19 × 2.60) that matches the FF balcony.

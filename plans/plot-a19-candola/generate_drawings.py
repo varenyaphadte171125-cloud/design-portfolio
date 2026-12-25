@@ -14,8 +14,8 @@ from reportlab.lib.pagesizes import A3, landscape
 from reportlab.pdfgen import canvas as rl_canvas
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-NAME = "Plot_A19_House_Plans_TCP_v3_Stilt"
-DATE = "12-12-2026"
+NAME = "Plot_A19_House_Plans_TCP_v4_Stilt"
+DATE = "25-12-2026"
 PW, PH = 420.0, 297.0  # A3 landscape, mm
 MM = 72 / 25.4
 
@@ -104,16 +104,17 @@ def frame(sh, subtitle_lines=()):
     sh.text((x0 + 3, 57.5), "Survey No./Sub-Div. No. 17/1, Candola Village, Ponda Taluka, Goa", 2.3,
             "A-TEXT", "l")
     sh.text((x0 + 3, 45.5), sh.title, 3.6, "A-TEXT", "l", bold=True)
-    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 5     REV v3 (STILT FLOOR ADDED)",
+    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 5     REV v4 (CLIENT MARK-UP)",
             2.3, "A-TEXT", "l")
     sh.text((x0 + 3, 29), "OWNER: ______________________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 108, 29), "TCP / PANCHAYAT SEAL: ____________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 3, 15), "ARCHITECT / ENGINEER (Reg. No.): ______________________", 2.6, "A-TEXT", "l")
     # revision box
     sh.rect(x0, 70, x1, 84, layer="A-FRAME", lw=0.35)
-    sh.text((x0 + 3, 79.5), "REV v3 - 12-12-2026: Stilt floor added (2-car parking, entrance lobby, home office,", 2.0, "A-TEXT", "l")
-    sh.text((x0 + 3, 75.5), "toilet, utility). Building raised by 3.00 m; GF front entry converted to balcony; hipped tiled roof.", 2.0, "A-TEXT", "l")
-    sh.text((x0 + 3, 71.8), "REV v2 - 07-12-2026: G+1 issue for TCP.", 2.0, "A-TEXT", "l")
+    sh.text((x0 + 3, 81.4), "REV v4 - 25-12-2026: Client mark-up - balconies added (GF 4, FF 2), Dev Ghar moved, dining merged,", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 78.6), "FF Master BR 2 + sitting merged into suite, box windows, glazed stair (steps visible).", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 75.8), "REV v3 - 12-12-2026: Stilt floor added; building raised 3.00 m; hipped tiled roof.", 1.8, "A-TEXT", "l")
+    sh.text((x0 + 3, 73.0), "REV v2 - 07-12-2026: G+1 issue for TCP.", 1.8, "A-TEXT", "l")
 
 
 def north_arrow(sh, cx, cy, r=8):
@@ -244,6 +245,23 @@ class Plan:
         self.text((x0 + x1) / 2, (y0 + y1) / 2 + 0.25, label, 1.7, rot=90)
         self.text((x0 + x1) / 2 - 0.3, (y0 + y1) / 2 + 0.25, "3.1 sq.m", 1.5, rot=90)
 
+    def balc(self, x0, y0, x1, y1, label="BALCONY"):
+        self.rect(x0, y0, x1, y1, layer="A-WALL", lw=0.3, fill=(1, 1, 1))
+        vert = (y1 - y0) > (x1 - x0)
+        d = 0.1
+        self.rect(x0 + d, y0 + d, x1 - d, y1 - d, layer="A-WALL", lw=0.15)
+        self.text((x0 + x1) / 2, (y0 + y1) / 2, label, 1.4, rot=90 if vert else 0)
+
+    def boxwin(self, x0, y0, x1, y1):
+        self.rect(x0, y0, x1, y1, layer="A-GLAZ", lw=0.25, color=(0, 0.25, 0.6))
+        vert = (y1 - y0) > (x1 - x0)
+        if vert:
+            xm = (x0 + x1) / 2
+            self.line(xm, y0, xm, y1, layer="A-GLAZ", lw=0.15, color=(0, 0.35, 0.8))
+        else:
+            ym = (y0 + y1) / 2
+            self.line(x0, ym, x1, ym, layer="A-GLAZ", lw=0.15, color=(0, 0.35, 0.8))
+
     def ext_walls(self, north=(), south=(), west=(), east=(), skip=()):
         if "S" not in skip:
             self.wall(0, 0, L, TE, south)
@@ -254,14 +272,14 @@ class Plan:
         if "E" not in skip:
             self.wall(L - TE, TE, L, W - TE, east)
 
-    def overall_dims(self, chain=True):
+    def overall_dims(self, chain=True, bot=-14):
         sh = self.sh
-        sh.dim(self.P(0, 0), self.P(L, 0), -14)
+        sh.dim(self.P(0, 0), self.P(L, 0), bot)
         sh.dim(self.P(0, 0), self.P(0, W), 26)
         if chain:
             xs = [0, 4.375, 6.17, 9.45, 11.17, L]
             for a, b in zip(xs, xs[1:]):
-                sh.dim(self.P(a, W), self.P(b, W), 8)
+                sh.dim(self.P(a, W), self.P(b, W), 31)
 
     def columns(self, rows=None):
         for cx in COLS_X:
@@ -295,6 +313,9 @@ def sheet_site():
     p.text(bx + L / 2, by + W / 2 + 0.9, "PROPOSED STILT + G+1 RESIDENTIAL BUILDING", 3.0, bold=True)
     p.text(bx + L / 2, by + W / 2 + 0.1, "Footprint 6.37 x 15.50 = 98.74 sq.m", 2.3)
     p.text(bx + L / 2, by + W / 2 - 0.6, "Stilt: 2-car parking + lobby | GF + FF residence | hipped tiled roof", 2.0)
+    for (x0, y0, x1, y1, _lbl) in GF_BALC + FF_BALC:  # v4 balconies
+        p.rect(bx + x0, by + y0, bx + x1, by + y1, layer="A-WALL", lw=0.3, dash=True, color=(0, 0.3, 0.8))
+    p.text(bx + 9.5, by + W + 0.6, "balconies (dashed)", 1.4, color=(0, 0.3, 0.8))
     p.text(bx + 2.7, by + 1.2, "2 CARS UNDER STILT", 1.8, color=(0, 0.3, 0.8))
     p.text(bx - 0.6, by + W / 2 - 1.5, "Bal. 1.19", 1.5, rot=90, color=(0, 0.3, 0.8))
     # driveway
@@ -353,7 +374,8 @@ def sheet_site():
         ("Height: GL to eaves +9.35 | to mid-roof +10.25 | ridge +11.15 m", ""),
         ("Parking: 2 cars (2.5 x 5.0) + 2-wheelers under stilt - provided", ""),
         ("Setbacks: front 5.00 | south 2.00 | north (nallah) 3.00 | rear 6.50", ""),
-        ("Balconies (2 x 3.09 sq.m, open, <=1.2 m projection) not counted in FAR.", ""),
+        ("Balconies (GF 5, FF 3 nos.; open, <=1.19 m projection) not counted in FAR.", ""),
+        ("South balconies 0.90 m deep in the 2.00 m side setback - verify permissibility.", ""),
     ]
     y = 112
     for a, b in rows:
@@ -443,67 +465,87 @@ def sheet_stilt():
 
 
 # ---------------------------------------------------------------- sheet 3: GF
+GF_BALC = [  # (x0, y0, x1, y1, label)  - v4 balconies from client mark-up
+    (0.9, W, 3.1, W + 1.19, "BALCONY (LIVING)"),
+    (8.3, W, 10.7, W + 1.19, "BALCONY (DINING)"),
+    (L, 4.0, L + 1.19, 6.0, "BALCONY"),
+    (12.9, -0.90, L, 0.0, "KITCHEN BALCONY"),
+]
+FF_BALC = [
+    (1.0, -0.90, 3.8, 0.0, "BALCONY (MBR 1)"),
+    (12.2, -0.90, 15.0, 0.0, "BALCONY (SUITE)"),
+]
+
+
 def sheet_gf():
     sh = Sheet("GROUND FLOOR PLAN (+3.15)", 50, 3)
     frame(sh)
     north_arrow(sh, 395, 262)
-    p = Plan(sh, 62, 128)
-    p.balcony("FRONT BALCONY (new)")
+    p = Plan(sh, 62, 122)
+    p.balcony("FRONT BALCONY")
+    for b in GF_BALC:
+        p.balc(*b)
     p.ext_walls(
-        north=[(1.0, 2.6, "W"), (4.4, 6.0, "W"), (8.8, 10.4, "W"), (13.3, 14.3, "W")],
-        south=[(1.3, 2.7, "W"), (4.85, 5.55, "V"), (6.9, 8.6, "W"), (9.95, 10.65, "V"), (12.4, 14.0, "W")],
+        north=[(1.5, 2.5, "D", D("a", 1)), (9.0, 10.0, "D", D("a", 1)), (11.3, 12.3, "W"), (13.3, 14.3, "W")],
+        south=[(1.3, 2.7, "W"), (4.85, 5.55, "V"), (6.4, 9.2, "W"), (9.95, 10.65, "V"), (11.5, 12.6, "W"),
+               (13.3, 14.1, "D", D("a", -1))],
         west=[(1.0, 2.4, "W"), (3.55, 4.6, "W"), (4.95, 5.95, "D", D("b", 1))],
-        east=[(1.2, 2.4, "W"), (3.38, 4.16, "D", D("a", -1)), (4.7, 5.6, "W")],
+        east=[(1.2, 2.4, "W"), (3.45, 3.95, "V"), (4.5, 5.5, "D", D("a", 1))],
     )
+    # spine: bedroom | lobby (door from living) | stair (door to dining) | store
     p.wall(TE, YM0, 4.375, YM1, [(3.0, 3.9, "D", D("b", -1))])
-    p.wall(9.45, YM0, 11.17, YM1, [(9.8, 10.6, "D", D("a", -1))])
+    p.wall(4.375, YM0, 11.17, YM1, [(4.6, 5.5, "D", D("a", -1)), (8.45, 9.35, "D", D("b", 1)),
+                                    (9.8, 10.6, "D", D("a", -1))])
     p.wall(11.17, YM0, L - TE, YM1, [(13.0, 13.9, "D", D("a", -1))])
     p.wall(4.26, TE, 4.375, YM0)
     p.wall(6.055, TE, 6.17, YM0)
     p.wall(4.375, 2.36, 6.055, 2.475, [(4.6, 5.4, "D", D("a", -1))])
     p.wall(9.45, TE, 9.565, YM0)
     p.wall(11.055, TE, 11.17, YM0)
-    p.wall(12.355, 4.16, 12.47, W - TE, [(4.6, 5.5, "D", D("b", -1))])
-    p.wall(12.47, 4.16, L - TE, 4.27)
+    # living / dining partition with door, and relocated dev ghar (no window)
+    p.wall(6.94, YM1, 7.055, YN_IN, [(3.35, 4.15, "D", D("a", 1))])
+    p.wall(4.885, 4.27, 5.0, YN_IN)
+    p.wall(4.885, 4.16, 6.94, 4.27, [(5.6, 6.4, "D", D("a", 1))])
     p.stair("UP to FF", "DN to STILT")
-    p.line(7.56, YM1, 7.56, YN_IN, layer="A-ANNO", lw=0.12, dash=True)
-    p.line(12.355, YM1, 12.355, 4.16, layer="A-ANNO", lw=0.12, dash=True)
-    p.room(3.6, 4.9, "LIVING ROOM", "21.0 sq.m")
-    p.room(9.9, 4.2, "DINING AREA", "13.4 sq.m")
-    p.room(13.87, 5.4, "DEV GHAR", "5.2 sq.m", 2.2)
-    p.room(13.87, 3.7, "WASH / PASSAGE", "2.5 sq.m", 1.9)
-    p.room(1.25, 1.6, "BEDROOM", "11.8 sq.m", 2.2)
+    p.text(7.8, 1.0, "GLAZED - STEPS VISIBLE", 1.4, layer="A-STAIR", color=(0, 0.3, 0.7))
+    p.room(1.6, 4.7, "LIVING ROOM", "15.2 sq.m")
+    p.room(5.97, 5.35, "DEV GHAR", "3.6 sq.m", 2.0)
+    p.text(5.97, 4.6, "(no window)", 1.4)
+    p.room(10.6, 4.0, "DINING AREA", "23.6 sq.m (incl. wash)")
+    p.room(2.2, 1.6, "BEDROOM", "11.8 sq.m", 2.2)
     p.room(5.2, 1.35, "COMMON", "TOILET 3.6 sq.m", 1.9)
     p.text(5.2, 2.8, "LOBBY", 1.7)
     p.room(10.31, 1.6, "STORE", "4.3 sq.m", 2.1)
     p.room(13.22, 1.8, "U-SHAPED KITCHEN", "12.0 sq.m", 2.2)
-    p.furn(1.3, 5.3, 3.6, 6.0, "SOFA")
-    p.furn(1.5, 3.4, 3.4, 3.8, "TV UNIT")
-    p.furn(8.6, 4.6, 10.4, 5.4, "TABLE")
+    p.furn(2.8, 5.45, 4.7, 6.05, "SOFA")
+    p.furn(0.6, 3.4, 2.4, 3.8, "TV UNIT")
+    p.furn(3.2, 4.5, 4.3, 5.1, "TABLE", 1.3)
+    p.furn(5.3, 5.85, 6.7, 6.1, "MANDIR", 1.1)
+    p.furn(9.2, 4.7, 11.4, 5.5, "DINING TABLE (6)")
+    p.furn(14.3, 3.32, 15.25, 3.9, "WASH BASIN", 1.1)
     p.furn(0.35, 2.4, 2.6, 3.0, "WARDROBE")
     p.furn(2.3, 0.4, 4.1, 2.2, "BED")
     p.furn(11.3, 0.35, 15.1, 0.95, "COUNTER / SINK")
     p.furn(14.5, 1.0, 15.1, 2.9, "HOB", 1.4)
     p.furn(11.3, 2.2, 11.9, 2.9, "FRIDGE", 1.2)
-    p.furn(14.65, 4.4, 15.15, 6.0, "MANDIR", 1.2)
-    p.overall_dims()
+    p.overall_dims(bot=-24)
     notes = [
-        "Wall: 230 mm external / 115 mm internal brick or block masonry. All room sizes are clear approx. sizes.",
-        "GF now at +3.15 above stilt. Former main door on west face opens to a new FRONT BALCONY (1.19 x 2.60, balustrade 1.05 m).",
-        "Main entry is via the stilt entrance lobby and internal stair (stair continues DN to stilt, UP to FF).",
-        "Doors D 1.00 / 0.90 / 0.80 m | Windows W: sill 0.90 m, arched heads (spring 1.90 m) | Floor-to-floor 3.10 m",
+        "v4 (client mark-up): Dev Ghar moved next to living room (no window); living / dining partition wall with door; stair & lobby",
+        "closed off by a wall along the spine (doors to lobby & dining); old Dev Ghar + wash passage merged into dining with wash basin.",
+        "New balconies: living (N), dining (N), dining (E), kitchen (S, 0.90 m). East back door removed (GF is now above the stilt).",
+        "Stair south wall fully glazed (steps visible from outside). Doors D 1.00 / 0.90 / 0.80 m | Windows sill 0.90 m | F-F 3.10 m",
     ]
     for i, n in enumerate(notes):
-        sh.text((22, 108 - i * 5), n, 2.1, "A-TEXT", "l")
-    sh.text((22, 80), "ROOM SCHEDULE - GROUND FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
-    sched = [("LIVING ROOM", "7.33 x 2.87 = 21.0 sq.m"), ("BEDROOM", "4.03 x 2.93 = 11.8 sq.m"),
-             ("COMMON TOILET", "1.68 x 2.13 = 3.6 sq.m"), ("DINING AREA", "4.69 x 2.87 = 13.4 sq.m"),
+        sh.text((22, 94 - i * 5), n, 2.1, "A-TEXT", "l")
+    sh.text((22, 71), "ROOM SCHEDULE - GROUND FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
+    sched = [("LIVING ROOM", "6.71 x 2.87 - DG = 15.2 sq.m"), ("BEDROOM", "4.03 x 2.93 = 11.8 sq.m"),
+             ("COMMON TOILET", "1.68 x 2.13 = 3.6 sq.m"), ("DINING (incl. wash)", "8.22 x 2.87 = 23.6 sq.m"),
              ("U-SHAPED KITCHEN", "4.10 x 2.93 = 12.0 sq.m"), ("STORE", "1.49 x 2.93 = 4.3 sq.m"),
-             ("DEV GHAR", "2.80 x 1.87 = 5.2 sq.m"), ("WASH / PASSAGE", "2.80 x 0.88 = 2.5 sq.m"),
+             ("DEV GHAR", "1.94 x 1.87 = 3.6 sq.m"), ("BALCONIES", "4 new + front"),
              ("FRONT BALCONY", "1.19 x 2.60 = 3.1 sq.m")]
     for i, (a, b) in enumerate(sched):
         x = 22 + (i // 3) * 64
-        y = 73 - (i % 3) * 5
+        y = 64 - (i % 3) * 5
         sh.text((x, y), a, 2.0, "A-TEXT", "l")
         sh.text((x + 28, y), b, 2.0, "A-TEXT", "l")
     return sh
@@ -514,54 +556,65 @@ def sheet_ff():
     sh = Sheet("FIRST FLOOR PLAN (+6.25)", 50, 4)
     frame(sh)
     north_arrow(sh, 395, 262)
-    p = Plan(sh, 62, 128)
+    p = Plan(sh, 62, 122)
     p.balcony("BALCONY")
+    for b in FF_BALC:
+        p.balc(*b)
+    p.boxwin(-0.6, 0.9, 0.0, 2.3)        # MBR 1 west
+    p.boxwin(L, 0.5, L + 0.6, 1.6)       # suite east (bed side)
+    p.boxwin(L, 4.4, L + 0.6, 5.6)       # suite east (sitting)
     p.ext_walls(
-        north=[(1.0, 2.6, "W"), (4.4, 6.0, "W"), (7.8, 9.4, "W"), (11.0, 12.6, "W")],
-        south=[(1.3, 2.9, "W"), (4.85, 5.55, "V"), (6.9, 8.6, "W"), (9.95, 10.65, "V"), (12.4, 14.0, "W")],
-        west=[(1.0, 2.4, "W"), (4.0, 5.2, "D", D("b", 1))],
-        east=[(1.2, 2.4, "W"), (4.4, 5.6, "W")],
+        north=[(1.0, 2.6, "W"), (4.4, 6.0, "W"), (7.8, 9.4, "W"), (12.0, 13.6, "W")],
+        south=[(1.1, 1.9, "D", D("a", 1)), (2.4, 3.6, "W"), (4.85, 5.55, "V"), (6.4, 9.2, "W"),
+               (9.95, 10.65, "V"), (12.5, 13.5, "D", D("a", 1)), (13.8, 14.6, "W")],
+        west=[(0.9, 2.3, "W"), (4.0, 5.2, "D", D("b", 1))],
+        east=[(0.5, 1.6, "W"), (4.4, 5.6, "W")],
     )
     p.wall(TE, YM0, 4.375, YM1, [(3.0, 3.9, "D", D("b", -1))])
-    p.wall(11.17, YM0, L - TE, YM1, [(12.3, 13.2, "D", D("a", -1))])
     p.wall(4.26, TE, 4.375, YM0, [(0.6, 1.35, "D", D("a", -1))])
     p.wall(4.375, 2.36, 6.055, 2.475)
     p.wall(6.055, TE, 6.17, YM0)
     p.wall(9.45, TE, 9.565, YM0)
     p.wall(9.565, 2.36, 11.055, 2.475)
-    p.wall(11.055, TE, 11.17, YM0, [(0.6, 1.35, "D", D("b", 1))])
+    p.wall(11.055, TE, 11.17, YN_IN, [(0.6, 1.35, "D", D("b", 1)), (4.4, 5.3, "D", D("a", 1))])
     p.stair("DN to GF", None)
     p.line(6.17, YM0, 9.45, YM0, layer="A-STAIR", lw=0.35)
     p.text(7.8, YM0 + 0.12, "SS RAILING 1.0 m", 1.4, layer="A-STAIR")
-    p.room(7.8, 4.9, "FAMILY LIVING HALL", "43.1 sq.m")
+    p.text(7.8, 1.0, "GLAZED - STEPS VISIBLE", 1.4, layer="A-STAIR", color=(0, 0.3, 0.7))
+    p.room(5.6, 4.9, "FAMILY LIVING HALL", "31.1 sq.m")
     p.room(1.25, 1.6, "MASTER BEDROOM 1", "11.8 sq.m", 1.9)
     p.room(5.2, 1.35, "TOILET 1", "3.6 sq.m", 1.9)
-    p.room(10.31, 1.35, "TOILET 2", "3.2 sq.m", 1.9)
-    p.room(12.3, 1.6, "MASTER BEDROOM 2", "12.0 sq.m", 1.9)
-    p.text(13.5, 5.9, "SITTING / STUDY", 1.7)
+    p.room(10.31, 1.35, "WASHROOM", "(suite) 3.2 sq.m", 1.8)
+    p.room(12.9, 4.55, "MASTER SUITE", "24.2 sq.m", 2.1)
     p.furn(1.0, 5.3, 3.5, 6.0, "SOFA 3-SEAT")
     p.furn(4.6, 3.4, 6.4, 3.8, "TV UNIT")
-    p.furn(13.0, 4.3, 14.2, 5.3, "TABLE")
     p.furn(0.35, 2.4, 2.6, 3.0, "WARDROBE")
     p.furn(2.3, 0.4, 4.1, 2.2, "BED")
-    p.furn(13.45, 0.4, 15.1, 2.2, "BED")
-    p.furn(13.4, 2.45, 15.1, 3.0, "WARDROBE")
-    p.overall_dims()
+    # master suite fit-out (client notes: wardrobe, washroom, dressing, balcony, study table)
+    p.furn(13.1, 1.75, 15.2, 3.55, "BED")
+    p.furn(11.2, 1.5, 11.8, 3.2, "WARDROBE", 1.2)
+    p.furn(11.3, 0.3, 12.3, 0.75, "DRESSER", 1.2)
+    p.text(12.45, 1.95, "DRESSING", 1.4)
+    p.furn(12.1, 5.5, 13.9, 6.1, "STUDY TABLE", 1.3)
+    p.furn(14.1, 4.3, 15.15, 5.4, "SITTING", 1.3)
+    p.text(-0.95, 1.6, "BOX WINDOW", 1.2, rot=90)
+    p.text(L + 0.35, 3.0, "BOX WINDOWS", 1.2, rot=90)
+    p.overall_dims(bot=-24)
     notes = [
-        "FF at +6.25. First floor hall = 43 sq.m approx. Master BR 1 & 2 = approx. 12 sq.m each, each with attached toilet.",
-        "Balcony 1.19 m projection (classical balustrade 1.05 m) over front balcony of GF.",
-        "Roof: hipped RCC sloping slab with Mangalore tiles, eaves +9.35, ridge +11.15. OHT 2000 L in roof loft over stair,",
-        "solar water heater on south roof slope. Rainwater from eaves gutters to RWH pit (NE).",
+        "v4 (client mark-up): Master Bedroom 2 merged with sitting area into a MASTER SUITE (wardrobe, dressing area, attached",
+        "washroom, study table, south balcony); new wall with door between hall and suite. New south balcony to Master BR 1.",
+        "Box windows (0.60 m) to MBR 1 (W) and suite (E). Stair south wall fully glazed (steps visible from outside).",
+        "Roof: hipped RCC slab with Mangalore tiles, eaves +9.35, ridge +11.15. OHT 2000 L in roof loft over stair.",
     ]
     for i, n in enumerate(notes):
-        sh.text((22, 108 - i * 5), n, 2.1, "A-TEXT", "l")
-    sh.text((22, 80), "ROOM SCHEDULE - FIRST FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
-    sched = [("FAMILY LIVING HALL", "15.04 x 2.87 = 43.1 sq.m"), ("MASTER BEDROOM 1", "4.03 x 2.93 = 11.8 sq.m"),
-             ("TOILET 1", "1.68 x 2.13 = 3.6 sq.m"), ("MASTER BEDROOM 2", "4.10 x 2.93 = 12.0 sq.m"),
-             ("TOILET 2", "1.49 x 2.13 = 3.2 sq.m"), ("BALCONY", "1.19 x 2.60 = 3.1 sq.m")]
+        sh.text((22, 94 - i * 5), n, 2.1, "A-TEXT", "l")
+    sh.text((22, 71), "ROOM SCHEDULE - FIRST FLOOR (clear sizes, approx.)", 2.7, "A-TEXT", "l", bold=True)
+    sched = [("FAMILY LIVING HALL", "10.83 x 2.87 = 31.1 sq.m"), ("MASTER BEDROOM 1", "4.03 x 2.93 = 11.8 sq.m"),
+             ("TOILET 1", "1.68 x 2.13 = 3.6 sq.m"), ("MASTER SUITE", "4.10 x 5.91 = 24.2 sq.m"),
+             ("WASHROOM (suite)", "1.49 x 2.13 = 3.2 sq.m"), ("BALCONIES", "front + 2 south (0.90 m)")]
     for i, (a, b) in enumerate(sched):
         x = 22 + (i // 3) * 80
-        y = 73 - (i % 3) * 5
+        y = 64 - (i % 3) * 5
         sh.text((x, y), a, 2.0, "A-TEXT", "l")
         sh.text((x + 33, y), b, 2.0, "A-TEXT", "l")
     return sh
@@ -653,6 +706,15 @@ def sheet_elev():
         u0, u1 = 6.37 - BAL[3], 6.37 - BAL[1]
         e.rect(u0, z - 0.2, u1, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
         e.balustrade(u0, u1, z)
+    # v4: side balconies seen in profile (north on left, south on right)
+    e.rect(-1.19, LV["GF"] - 0.2, 0, LV["GF"], layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+    e.balustrade(-1.19, 0, LV["GF"])
+    for z in (LV["GF"], LV["FF"]):
+        e.rect(W, z - 0.2, W + 0.9, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+        e.balustrade(W, W + 0.9, z)
+    # v4: FF box window to MBR 1
+    e.rect(6.37 - 2.4, LV["FF"] + 0.75, 6.37 - 0.8, LV["FF"] + 2.75, layer="A-ELEV", lw=0.4)
+    e.rect(6.37 - 2.5, LV["FF"] + 2.75, 6.37 - 0.7, LV["FF"] + 2.9, layer="A-ELEV", lw=0.3, fill=(0.55, 0.25, 0.20))
     e.hip_roof(0, W, 3.185)
     # level marks
     for k, z in LV.items():
@@ -681,10 +743,28 @@ def sheet_elev():
     for z in (LV["GF"], LV["FF"]):
         s.cornice(0, L, z + 0.05, 0.12, 0.25)
     s.cornice(0, L, LV["EAVES"], 0.35, 0.4)
-    for a, b in ((1.3, 2.7), (4.85, 5.55), (6.9, 8.6), (9.95, 10.65), (12.4, 14.0)):
+    for a, b in ((1.3, 2.7), (4.85, 5.55), (9.95, 10.65), (11.5, 12.6)):
         s.win(a, b, LV["GF"], sill=(1.5 if b - a < 1 else 0.9))
-    for a, b in ((1.3, 2.9), (4.85, 5.55), (6.9, 8.6), (9.95, 10.65), (12.4, 14.0)):
+    s.win(13.3, 14.1, LV["GF"], door=True)
+    for a, b in ((2.4, 3.6), (4.85, 5.55), (9.95, 10.65), (13.8, 14.6)):
         s.win(a, b, LV["FF"], sill=(1.5 if b - a < 1 else 0.9))
+    for a, b in ((1.1, 1.9), (12.5, 13.5)):
+        s.win(a, b, LV["FF"], door=True)
+    # v4: glazed stair - steps visible on both floors
+    for z in (LV["GF"], LV["FF"]):
+        s.rect(6.4, z + 0.1, 9.2, z + 2.75, layer="A-ELEV", lw=0.35, fill=(0.78, 0.85, 0.92))
+        for k in range(1, 4):
+            s.line(6.4 + k * 0.7, z + 0.1, 6.4 + k * 0.7, z + 2.75, layer="A-ELEV", lw=0.12)
+        s.line(9.2, z + 0.1, 6.4, z + 1.55, layer="A-ELEV", lw=0.3)       # flight going up (west)
+        s.line(6.4, z + 1.55, 9.2, z + 3.0 if z == LV["GF"] else z + 2.75, layer="A-ELEV", lw=0.3)
+    # v4: south balconies (seen face-on)
+    for (a, b, z) in ((12.9, L, LV["GF"]), (1.0, 3.8, LV["FF"]), (12.2, 15.0, LV["FF"])):
+        s.rect(a, z - 0.2, b, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+        s.balustrade(a, b, z)
+    # v4: east balcony (GF) and box windows (FF) in profile
+    s.rect(L, LV["GF"] - 0.2, L + 1.19, LV["GF"], layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
+    s.balustrade(L, L + 1.19, LV["GF"])
+    s.rect(L, LV["FF"] + 0.75, L + 0.6, LV["FF"] + 2.75, layer="A-ELEV", lw=0.4, fill=(0.78, 0.85, 0.92))
     for z in (LV["GF"], LV["FF"]):  # balconies in profile at west end
         s.rect(BAL[0], z - 0.2, 0, z, layer="A-ELEV", lw=0.3, fill=(1, 1, 1))
         s.balustrade(BAL[0], 0, z)
@@ -692,10 +772,10 @@ def sheet_elev():
     s.text(L / 2, -2.0, "SIDE ELEVATION (SOUTH)", 2.8, bold=True)
     s.text(L / 2, -2.8, "SCALE 1:100", 1.8)
     sh.dim(s.P(0, gl), s.P(L, gl), -7)
-    sh.dim(s.P(L + 0.8, gl), s.P(L + 0.8, LV["GF"]), -6)
-    sh.dim(s.P(L + 0.8, LV["GF"]), s.P(L + 0.8, LV["FF"]), -6)
-    sh.dim(s.P(L + 0.8, LV["FF"]), s.P(L + 0.8, LV["EAVES"]), -6)
-    sh.dim(s.P(L + 0.8, LV["EAVES"]), s.P(L + 0.8, LV["RIDGE"]), -6)
+    sh.dim(s.P(L + 1.6, gl), s.P(L + 1.6, LV["GF"]), -6)
+    sh.dim(s.P(L + 1.6, LV["GF"]), s.P(L + 1.6, LV["FF"]), -6)
+    sh.dim(s.P(L + 1.6, LV["FF"]), s.P(L + 1.6, LV["EAVES"]), -6)
+    sh.dim(s.P(L + 1.6, LV["EAVES"]), s.P(L + 1.6, LV["RIDGE"]), -6)
 
     notes = [
         "FINISHES: external walls smooth cement plaster, ivory / cream acrylic emulsion; moulded cornice bands at floor levels and eaves;",
