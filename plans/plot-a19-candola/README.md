@@ -4,10 +4,25 @@ Revision **v4** (25-12-2026): the v3 stilt + G+1 set updated to the client's han
 
 | File | What it is |
 |---|---|
-| `Plot_A19_House_Plans_TCP_v8_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
-| `Plot_A19_House_Plans_TCP_v8_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
+| `Plot_A19_House_Plans_TCP_v9_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
+| `Plot_A19_House_Plans_TCP_v9_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
 | Renders | Front and side elevation renders were made in Higgsfield (in the user's Higgsfield library), in the style of the client's reference image |
 | `generate_drawings.py` | Parametric source: `pip install ezdxf reportlab && python3 generate_drawings.py` rebuilds the PDF + DXF |
+
+## What changed in v9 (stair shifted, privacy)
+- The **stair** moves to the SW corner, beside the living room, on all three levels: stilt, GF and FF. It is still dog-legged and glazed on the south side, and it climbs clockwise. A stair in the SW is fine in Vastu.
+- **GF:** the order along the south, from west to east, is now stair, lobby + common toilet, bedroom, store.
+  - The stair opens into the living room.
+  - The common toilet is reached through a lobby off the living room.
+  - The bedroom is now entered from the dining area, for privacy.
+  - At the stair, the front arched opening is fixed glazing; the French doors to the living room stay.
+- **FF:** the same order: stair (open to the hall, with an SS railing), Toilet 1, Master BR 1, washroom.
+  - Master BR 1 is entered from the hall, and its south balcony moves to x 5.5–8.3.
+- **Stilt:** the stair and a new entrance lobby, with its door on the north, are at the SW.
+  - The 2 cars are now in tandem in the north bay, and 2-wheelers go in the south bay.
+  - The old lobby becomes the office lobby.
+- **Area statement:** stilt counted area 29.53 sq.m; total FAR 227.01 sq.m (0.74).
+- **Trade-off:** the GF bedroom and Master BR 1 are no longer in the SW, so they are no longer in the Vastu-preferred zone.
 
 ## What changed in v8 (windows removed)
 - **Dev Ghar:** both windows removed (north and east).
