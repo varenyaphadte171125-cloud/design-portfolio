@@ -4,10 +4,17 @@ Revision **v4** (25-12-2026): the v3 stilt + G+1 set updated to the client's han
 
 | File | What it is |
 |---|---|
-| `Plot_A19_House_Plans_TCP_v7_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
-| `Plot_A19_House_Plans_TCP_v7_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
+| `Plot_A19_House_Plans_TCP_v8_Stilt.pdf` | 5 × A3 sheets: site plan & area statement, stilt plan (new), GF plan, FF plan, front & side elevations |
+| `Plot_A19_House_Plans_TCP_v8_Stilt.dxf` | Same sheets in AutoCAD R2010 DXF, model space at true size in **mm**, laid out left to right; layers A-WALL, A-COLS, A-DOOR, A-GLAZ, A-STAIR, A-FURN, A-DIMS, A-TEXT, A-ELEV, A-ROOF, A-SITE, A-FRAME |
 | Renders | Front and side elevation renders were made in Higgsfield (in the user's Higgsfield library), in the style of the client's reference image |
 | `generate_drawings.py` | Parametric source: `pip install ezdxf reportlab && python3 generate_drawings.py` rebuilds the PDF + DXF |
+
+## What changed in v8 (windows removed)
+- **Dev Ghar:** both windows removed (north and east).
+- **Dining area:** north window removed. Light now comes from the balcony door.
+- **GF bedroom and GF living room:** the small front windows beside the French doors to the front balcony removed.
+- **Master BR 1 and Master BR 2 (suite):** the south windows beside the south balcony doors removed.
+- The front and south elevations are updated to match.
 
 ## What changed in v7 (GF front balcony per photo)
 - **GF front balcony** now runs the full 6.37 m width of the road (west) side, 1.19 m deep, serving both the bedroom and the living room. It is now 7.6 sq.m; before, it was 3.1 sq.m and served the living room only.

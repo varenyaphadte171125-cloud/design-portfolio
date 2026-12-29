@@ -14,8 +14,8 @@ from reportlab.lib.pagesizes import A3, landscape
 from reportlab.pdfgen import canvas as rl_canvas
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-NAME = "Plot_A19_House_Plans_TCP_v7_Stilt"
-DATE = "25-12-2026"
+NAME = "Plot_A19_House_Plans_TCP_v8_Stilt"
+DATE = "29-12-2026"
 PW, PH = 420.0, 297.0  # A3 landscape, mm
 MM = 72 / 25.4
 
@@ -107,15 +107,15 @@ def frame(sh, subtitle_lines=()):
     sh.text((x0 + 3, 57.5), "Survey No./Sub-Div. No. 17/1, Candola Village, Ponda Taluka, Goa", 2.3,
             "A-TEXT", "l")
     sh.text((x0 + 3, 45.5), sh.title, 3.6, "A-TEXT", "l", bold=True)
-    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 6     REV v7 (FRONT BALCONIES)",
+    sh.text((x0 + 3, 40.5), f"SCALE 1:{sh.scale}     DATE: {DATE}     SHEET {sh.number} OF 6     REV v8 (WINDOWS)",
             2.3, "A-TEXT", "l")
     sh.text((x0 + 3, 29), "OWNER: ______________________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 108, 29), "TCP / PANCHAYAT SEAL: ____________", 2.6, "A-TEXT", "l")
     sh.text((x0 + 3, 15), "ARCHITECT / ENGINEER (Reg. No.): ______________________", 2.6, "A-TEXT", "l")
     # revision box
     sh.rect(x0, 70, x1, 84, layer="A-FRAME", lw=0.35)
-    sh.text((x0 + 3, 81.9), "REV v7 - 25-12-2026: GF front balcony full width to bedroom; GF front elevation per photo.", 1.6, "A-TEXT", "l")
-    sh.text((x0 + 3, 79.6), "REV v6 - 25-12-2026: FF full-width front balcony, bowed centre on 2 columns; front elevation per photo (sheet 6).", 1.6, "A-TEXT", "l")
+    sh.text((x0 + 3, 81.9), "REV v8 - 29-12-2026: Windows removed - Dev Ghar (N, E), dining (N), GF bedroom & living (W), MBR 1 & MBR 2 (S).", 1.6, "A-TEXT", "l")
+    sh.text((x0 + 3, 79.6), "REV v7 - 25-12-2026: GF front balcony full width to bedroom.  REV v6: FF front balcony, bowed centre, elevation per photo.", 1.6, "A-TEXT", "l")
     sh.text((x0 + 3, 77.3), "REV v5 - 25-12-2026: Vastu - Dev Ghar kept in NE, stilt toilet out of NE, sump NE, OHT SW, kitchen fit-out.", 1.6, "A-TEXT", "l")
     sh.text((x0 + 3, 75.0), "REV v4 - 25-12-2026: Client mark-up - balconies, FF suite, box windows, glazed stair.", 1.6, "A-TEXT", "l")
     sh.text((x0 + 3, 72.7), "REV v3 - 12-12-2026: Stilt floor; raised 3.00 m; hipped tiled roof.  REV v2 - 07-12-2026: G+1 issue.", 1.6, "A-TEXT", "l")
@@ -550,12 +550,11 @@ def sheet_gf():
     for b in GF_BALC:
         p.balc(*b)
     p.ext_walls(
-        north=[(1.5, 2.5, "D", D("a", 1)), (4.4, 6.0, "W"), (9.0, 10.0, "D", D("a", 1)), (10.9, 11.9, "W"),
-               (13.3, 14.3, "W")],
+        north=[(1.5, 2.5, "D", D("a", 1)), (4.4, 6.0, "W"), (9.0, 10.0, "D", D("a", 1))],
         south=[(1.3, 2.7, "W"), (4.85, 5.55, "V"), (6.4, 9.2, "W"), (9.95, 10.65, "V"), (11.5, 12.6, "W"),
                (13.3, 14.1, "D", D("a", -1))],
-        west=[(0.5, 0.9, "W"), (1.2, 2.4, "DD", {"side": -1}), (3.55, 4.4, "W"), (4.8, 6.0, "DD", {"side": -1})],
-        east=[(1.2, 2.4, "W"), (3.38, 4.16, "D", D("b", 1)), (4.7, 5.6, "W")],
+        west=[(1.2, 2.4, "DD", {"side": -1}), (4.8, 6.0, "DD", {"side": -1})],
+        east=[(1.2, 2.4, "W"), (3.38, 4.16, "D", D("b", 1))],
     )
     # spine: bedroom | lobby (door from living) | stair (door to dining) | store
     p.wall(TE, YM0, 4.375, YM1, [(3.0, 3.9, "D", D("b", -1))])
@@ -631,8 +630,8 @@ def sheet_ff():
     p.boxwin(L, 4.4, L + 0.6, 5.6)       # suite east (sitting)
     p.ext_walls(
         north=[(1.0, 2.6, "W"), (4.4, 6.0, "W"), (7.8, 9.4, "W"), (12.0, 13.6, "W")],
-        south=[(1.1, 1.9, "D", D("a", 1)), (2.4, 3.6, "W"), (4.85, 5.55, "V"), (6.4, 9.2, "W"),
-               (9.95, 10.65, "V"), (12.5, 13.5, "D", D("a", 1)), (13.8, 14.6, "W")],
+        south=[(1.1, 1.9, "D", D("a", 1)), (4.85, 5.55, "V"), (6.4, 9.2, "W"),
+               (9.95, 10.65, "V"), (12.5, 13.5, "D", D("a", 1))],
         west=[(0.4, 1.1, "W"), (1.5, 2.7, "DD", {"side": -1}), (3.67, 4.87, "DD", {"side": -1}), (5.27, 5.97, "W")],
         east=[(0.5, 1.6, "W"), (4.4, 5.6, "W")],
     )
@@ -791,8 +790,6 @@ def draw_front(sh, ox, oy, big=False):
     for pu in (0.0, 3.08, W - 0.22):
         e.rect(pu, gf, pu + 0.22, ff - 0.45, layer="A-ELEV", lw=0.25, fill=stone)
         e.rect(pu + 0.06, gf + 2.0, pu + 0.16, gf + 2.3, layer="A-ELEV", lw=0.15, fill=(1.0, 0.85, 0.45))
-    for a, b in ((6.37 - 0.9, 6.37 - 0.5), (6.37 - 4.4, 6.37 - 3.55)):
-        e.win(a, b, gf, sill=0.9, spring=1.9, fill=(0.35, 0.32, 0.30))
     for a, b in ((6.37 - 2.4, 6.37 - 1.2), (6.37 - 6.0, 6.37 - 4.8)):
         e.french(a, b, gf, stone)
     # GF full-width front balcony: cast balusters between stone piers with planters
@@ -877,7 +874,7 @@ def sheet_front_detail():
         "",
         "GF FRONT (v7, per client photo): front balcony extended full width (1.19 m) to bedroom & living;",
         "cast classical balustrade between stone piers with planters; arched French doors to bedroom and",
-        "living with keystones; arched side windows; stone pilasters with wall lamps.",
+        "living with keystones (v8: no side windows); stone pilasters with wall lamps.",
     ]
     for i, n in enumerate(notes):
         sh.text((250, 150 - i * 5), n, 2.0, "A-TEXT", "l")
@@ -912,7 +909,7 @@ def sheet_elev():
     for a, b in ((1.3, 2.7), (4.85, 5.55), (9.95, 10.65), (11.5, 12.6)):
         s.win(a, b, LV["GF"], sill=(1.5 if b - a < 1 else 0.9))
     s.win(13.3, 14.1, LV["GF"], door=True)
-    for a, b in ((2.4, 3.6), (4.85, 5.55), (9.95, 10.65), (13.8, 14.6)):
+    for a, b in ((4.85, 5.55), (9.95, 10.65)):
         s.win(a, b, LV["FF"], sill=(1.5 if b - a < 1 else 0.9))
     for a, b in ((1.1, 1.9), (12.5, 13.5)):
         s.win(a, b, LV["FF"], door=True)
