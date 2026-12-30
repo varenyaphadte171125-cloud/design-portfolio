@@ -96,8 +96,8 @@ def materials():
     link(nt, ramp(nt, n, [(.3, (.045, .043, .042)), (.7, (.115, .108, .10))]), p.inputs['Base Color']); p.inputs['Roughness'].default_value = .78; bump(nt, p, f, .3, .01)
     S.stone('basalt', [(.28, (.055, .05, .046)), (.5, (.14, .125, .11)), (.75, (.25, .22, .185))], (1, 1, 2.5), .9, .85, .6)
     S.stone('lime', [(.3, (.50, .42, .33)), (.6, (.70, .62, .51)), (.8, (.78, .71, .60))], (1, 1, 1), 1.2, .8, .2)
-    plain('tank', (.02, .02, .022), .45); plain('boat', (.10, .16, .19), .55); plain('boat2', (.30, .10, .05), .55); plain('iron', (.03, .03, .03), .45, .8); plain('saffron', (.75, .22, .03), .8)
-    for n in ('lf1', 'lf2', 'lpalm', 'grass', 'bark', 'earth', 'river', 'wall', 'terrace', 'tile', 'pane', 'asphalt', 'basalt', 'lime', 'saffron'): haze(n, 3400)
+    plain('plainland', (.14, .14, .06), .95); plain('tank', (.02, .02, .022), .45); plain('boat', (.10, .16, .19), .55); plain('boat2', (.30, .10, .05), .55); plain('iron', (.03, .03, .03), .45, .8); plain('saffron', (.75, .22, .03), .8)
+    for n in ('lf1', 'lf2', 'lpalm', 'grass', 'bark', 'earth', 'river', 'wall', 'terrace', 'tile', 'pane', 'asphalt', 'basalt', 'lime', 'saffron', 'plainland'): haze(n, 3400)
 
 # ------------------------------------------------------------------ plants
 TREE, PALM, BUSH, TUFT = [], [], [], []
@@ -233,6 +233,7 @@ def land():
     xs2 = [-4500, -3400, -2600] + span(-2000, 2000, 260) + [2600, 3400, 4500]
     g = grid(xs2, [-4600 + 3400 * (i / 90) for i in range(90)] + span(-1200, -282, 200), farf, 'earth'); attr(g, 'field', lambda x, y: sm(140, 330, far(x) - y))
     xs3 = [-4500, -3000, -2000] + span(-1400, 1400, 280) + [2000, 3000, 4500]; g = grid(xs3, span(-420, -40, 90), lambda x, y: -2.3, 'river'); attr(g, 'shallow', lambda x, y: 1 - sm(0, 34, min(bank(x) - 5 - y, y - far(x) - 12)))
+    box(0, 0, -9, 60000, 60000, 3, 'plainland')                            # land carries on past the horizon
     # river road: kerbs, planted median, footpath, low wall, lamps
     box(0, -45, .02, 2600, 12, .06, 'asphalt'); box(0, -36.8, .02, 2600, 4, .17, 'pave'); box(0, -53.4, .02, 2600, 4.4, .17, 'pave'); box(0, -45, .05, 2600, 1.3, .22, 'lime'); box(0, -56, 0, 2600, .45, 1.0, 'laterite'); box(0, -56, 1.0, 2600, .6, .1, 'lime')
     for s in (-42.2, -47.8):

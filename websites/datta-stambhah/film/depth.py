@@ -18,7 +18,7 @@ s.render.image_settings.media_type='MULTI_LAYER_IMAGE'; s.render.image_settings.
 for f in range(a,b,st):
     p=f'{out}/{f:04d}.npy'
     if os.path.exists(p): continue
-    t=time.time(); pos,tgt,lens,ev,k=route.pose(f/(route.FRAMES-1)); cam=scene.CAM
+    t=time.time(); pos,tgt,lens,ev,k=route.pose(route.at(f)); cam=scene.CAM
     cam.location=pos; cam.rotation_euler=(Vector(tgt)-Vector(pos)).to_track_quat('-Z','Y').to_euler(); cam.data.lens=lens
     s.render.filepath=f'{out}/tmp{a}.exr'; bpy.ops.render.render(write_still=True)
     z=[q for q in OpenEXR.File(s.render.filepath).parts if 'Depth' in q.name()][0].channels['ViewLayer.Depth.Z'].pixels

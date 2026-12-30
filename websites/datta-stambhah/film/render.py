@@ -30,4 +30,4 @@ if __name__ == '__main__':
         a, b, st = map(int, sys.argv[6:9])
         for f in range(a, b, st):
             p = f'{out}/{f:04d}.jpg'
-            if not os.path.exists(p): shoot(route.pose(f / (route.FRAMES - 1)), p)
+            if not os.path.exists(p): shoot(route.pose(route.at(f)), p)

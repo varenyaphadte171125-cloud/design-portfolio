@@ -51,6 +51,15 @@ def pose(t):
     x, y, z, yaw, pitch, lens, ev, k = (pchip(X, c, t) for c in CH)
     return (x, y, z), (x + cos(yaw) * cos(pitch), y + sin(yaw) * cos(pitch), z + sin(pitch)), lens, ev, min(max(k, 0), 1)
 
+def times():
+    """When each rendered frame happens. keys.json spaces them evenly on screen; without it they are even in time."""
+    import json, os
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'keys.json')
+    return json.load(open(p)) if os.path.exists(p) else [i / (FRAMES - 1) for i in range(FRAMES)]
+def at(x):
+    """Route position of rendered frame x; x may fall between two frames."""
+    T = _T; i = min(int(x), len(T) - 2); return T[i] + (T[i + 1] - T[i]) * (x - i)
+
 STILLS = {
  'tower':    ((-64, -160, 5), (0, 0, 47), 23, .1, 0),
  'arcade':   ((-15, -46, 3.2), (3, -12, 9.5), 24, .2, 0),
@@ -62,3 +71,4 @@ STILLS = {
  'view':     ((7.4, -9.6, E_), (-14, -60, Z0 - 7), 24, .05, .42),
  'dusk':     ((72, -176, 44), (-4, 0, 48), 26, 1.2, 1),
 }
+_T = times()

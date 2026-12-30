@@ -12,9 +12,10 @@ It follows the nine steps in Effectus Media's *Real estate films with Claude*. E
 | `film/scene.py` | The tower, the furnished home, the land, the materials and the light |
 | `film/route.py` | The camera route and the angle of each still. Change the film here |
 | `film/land.py` | The surroundings: river, banks, town, trees, bridge, temple, mist and lamps |
+| `film/keys.json` | The 160 route positions to render, spaced so the picture moves evenly between them |
 | `film/render.py` | Renders stills or frames |
 | `film/depth.py` | Saves how far away everything is in each frame |
-| `film/assemble.py`, `tween.py`, `sprites.py` | Build 960 evenly paced film frames from 240 rendered ones, using that depth, and add birds, dust and insects |
+| `film/assemble.py`, `tween.py`, `sprites.py` | Build 960 evenly paced film frames from 160 rendered ones, using that depth, and add birds, dust and insects |
 | `film/encode.py` | Makes the video file and its index |
 
 ```bash
@@ -26,25 +27,25 @@ cd film && python render.py stills ../out/stills 1260 840 32
 ```
 
 ```bash
-cd film && python render.py frames ../out/frames 1260 840 20 0 240 1
+cd film && python render.py frames ../out/frames 1600 1066 16 0 160 1
 ```
 
 The last three numbers are first frame, end and step. A frame that already exists is skipped, so a stopped render carries on where it left off. Then build the film (this needs `ffmpeg`):
 
 ```bash
-cd film && python depth.py ../out/depth 1260 840 0 240 1
+cd film && python depth.py ../out/depth 1600 1066 0 160 1
 ```
 
 ```bash
-cd film && python assemble.py pace ../out/depth 240 ../out/pace.json 960
+cd film && python assemble.py pace ../out/depth ../out/pace.json 960
 ```
 
 ```bash
-cd film && python assemble.py frames ../out/depth ../out/frames 240 ../out/pace.json ../out/film 1260 840 0 960
+cd film && python assemble.py frames ../out/depth ../out/frames ../out/pace.json ../out/film 1600 1066 0 960
 ```
 
 ```bash
-cd film && python encode.py ../out/film ../out/pace.json ../film 1260 26 && python encode.py ../out/film ../out/pace.json ../film-small 840 28
+cd film && python encode.py ../out/film ../out/pace.json ../film 1600 26 && python encode.py ../out/film ../out/pace.json ../film-small 840 28
 ```
 
 ## Status
