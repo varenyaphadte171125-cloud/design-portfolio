@@ -131,5 +131,9 @@ footer p { width: min(1240px, 100%); margin: 0 auto; font-size: .9375rem; }
 .nofilm .walk { height: 100vh; height: 100svh; }
 .nofilm #film, .nofilm .dial, .nofilm .hint { display: none; }
 .nofilm .still { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ask { display: none; }
+.nofilm .ask { display: block; }
+.ask button { margin-top: .9rem; min-height: 48px; padding: 0 1.4rem; font: inherit; font-size: 1.125rem; font-weight: 650; color: var(--river); background: var(--lamp); border: 0; cursor: pointer; }
+.ask button:hover { background: #fff; }
 .nofilm .title { color: #fff; top: auto; bottom: 8vh; }
 .nofilm .title .deva { color: var(--lamp); }

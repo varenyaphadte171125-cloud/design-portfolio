@@ -59,6 +59,7 @@
   };
 
   const tick = () => {
+    if (document.documentElement.classList.contains('nofilm')) { ticking = false; return; }
     const goal = target(), gap = goal - shown;
     shown = Math.abs(gap) < .0006 ? goal : shown + gap * .16;      // the camera glides to a stop
     draw(shown); label(shown);
@@ -66,6 +67,7 @@
   };
   const wake = () => {
     bar.classList.toggle('solid', scrollY > walk.offsetTop + range() + innerHeight * .9);
+    if (document.documentElement.classList.contains('nofilm')) return;
     if (!ticking) { ticking = true; requestAnimationFrame(tick); }
   };
   const size = () => {
@@ -76,36 +78,50 @@
   const nofilm = () => { document.documentElement.classList.add('nofilm'); caps.forEach((c, i) => c.classList.toggle('on', !i)); };
 
   // Coarse frames first, so the whole route can be scrubbed before every picture has arrived
-  const order = [0];
-  for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < COUNT; i += step) if (!order.includes(i)) order.push(i);
-  let done = 0, failed = 0;
+  let order, done, failed;
   const next = () => {
     const i = order.shift();
     if (i === undefined) return;
     const im = new Image();
+    let tries = 0;
     const after = () => {
       done++;
       $('#load').textContent = done < COUNT ? `Loading the walk, ${Math.round(done / COUNT * 100)}%` : '';
-      if (failed > COUNT / 2) return nofilm();
+      if (failed > COUNT / 2) {
+        order = []; $('#load').textContent = '';
+        $('#why').textContent = 'The walkthrough pictures did not load. Check your connection.';
+        $('#play').textContent = 'Load the walkthrough again';
+        return nofilm();
+      }
       dirty = true; wake(); next();
     };
     im.onload = () => { im.ready = true; after(); };
-    im.onerror = () => { failed++; after(); };
+    im.onerror = () => {
+      if (tries++ < 2) setTimeout(() => { im.src = src(i); }, 700 * tries);
+      else { failed++; after(); }
+    };
     im.src = src(i); frames[i] = im;
   };
 
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) nofilm();
-  else {
-    addEventListener('scroll', wake, { passive: true });
-    addEventListener('resize', size);
-    $('#jumps').addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      const [, a] = PARTS[b.dataset.i];
-      scrollTo({ top: walk.offsetTop + (a ? a + .035 : 0) * range(), behavior: 'smooth' });
-    });
+  const film = () => {
+    document.documentElement.classList.remove('nofilm');
+    order = [0]; done = failed = 0;
+    for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < COUNT; i += step) if (!order.includes(i)) order.push(i);
     shown = target(); size();
     for (let n = 0; n < 6; n++) next();
-  }
+  };
+
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', size);
+  $('#jumps').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const [, a] = PARTS[b.dataset.i];
+    scrollTo({ top: walk.offsetTop + (a ? a + .035 : 0) * range(), behavior: still ? 'auto' : 'smooth' });
+  });
+  $('#play').addEventListener('click', () => { film(); scrollTo(0, 0); canvas.focus({ preventScroll: true }); });
+  // A device set to reduce motion gets a still picture and a button that plays the walk
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) nofilm(); else film();
 
   /* ---------- the plan ---------- */
   const ROOMS = {

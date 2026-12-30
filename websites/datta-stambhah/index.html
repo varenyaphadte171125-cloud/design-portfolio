@@ -24,7 +24,7 @@
 <main>
 <section class="walk" id="walk" aria-label="Walkthrough of the tower and one home">
   <div class="stage">
-    <canvas id="film" role="img" aria-label="View of the tower from the river in evening light"></canvas>
+    <canvas id="film" tabindex="-1" role="img" aria-label="View of the tower from the river in evening light"></canvas>
     <img class="still" src="stills/facade.webp" alt="The home seen from outside, with its balcony and lit living room">
 
     <div class="cap title" data-from="-1" data-to=".12">
@@ -32,6 +32,7 @@
       <h1>Datta Stambhah</h1>
       <p>Stambhah is Sanskrit for a pillar. This one stands beside the river and lights up at dusk.</p>
       <p class="hint">Scroll to walk in</p>
+      <div class="ask"><p id="why">Your device is set to reduce motion, so the walkthrough is paused.</p><button type="button" id="play">Play the walkthrough</button></div>
     </div>
     <div class="cap" data-from=".15" data-to=".25"><h2>Up from the river</h2><p>Balconies swell and thin from floor to floor, like the line a tide leaves.</p></div>
     <div class="cap" data-from=".30" data-to=".385"><h2>Living room</h2><p>A curved sofa and two armchairs around one low table, open to the river along one side.</p></div>
