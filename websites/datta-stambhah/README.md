@@ -1,6 +1,6 @@
-# Sanjvel: a concept tower
+# Datta Stambhah: a concept tower
 
-A scroll walkthrough and property page for an imagined 28-floor riverside tower, made as a concept for Datt Construction & Developers. *Sanjvel* (सांजवेळ) is Marathi for the hour when day turns to evening, so the sun goes down as you scroll.
+A scroll walkthrough and property page for an imagined 28-floor riverside tower, made as a concept for Datt Construction & Developers. *Stambhah* (स्तम्भः) is Sanskrit for a pillar. The sun goes down as you scroll, and the tower lights up at dusk.
 
 Open `index.html` in a browser. It is plain HTML, CSS and JavaScript with no build step. Keep it beside `../datt-construction/`, which the contact button links to.
 

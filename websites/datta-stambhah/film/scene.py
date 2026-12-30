@@ -1,4 +1,4 @@
-"""Sanjvel: a concept tower, one connected home, and the land around it. Units: metres.
+"""Datta Stambhah: a concept tower, one connected home, and the land around it. Units: metres.
 Front of the tower faces -Y (the river). The home is on residential floor HERO."""
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix, noise
