@@ -22,13 +22,13 @@ cd film && python render.py stills ../out/stills 1260 840 32
 ```
 
 ```bash
-cd film && python render.py frames ../out/frames 840 560 10 0 240 2
+cd film && python render.py frames ../out/frames 1260 840 20 0 240 1
 ```
 
 The last three numbers are first frame, end and step. A frame that already exists is skipped, so a stopped render carries on where it left off.
 
 ## Status
 - `stills/`: finished pictures
-- `frames/`: **rough pass**, every second frame of 240, at 840 × 560. The final pass renders all 240 at a higher size; then set `COUNT` in `script.js` to 240
+- `frames/`: the film at 1260 × 840, numbered 000 to 239. Odd numbers are still being rendered; until they are in, `STEP` in `script.js` is 2
 
 Fonts: Tiro Devanagari Marathi and Anek Latin, both under the SIL Open Font License.

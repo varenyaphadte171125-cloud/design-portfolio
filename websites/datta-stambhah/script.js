@@ -1,6 +1,7 @@
 {
-  const COUNT = 120;                                   // pictures in frames/, 000.webp upward
-  const src = (i) => `frames/${String(i).padStart(3, '0')}.webp`;
+  // frames/ holds the film as 000.webp to 239.webp. Every second picture is enough on a phone.
+  const STEP = 2, COUNT = 240 / STEP;
+  const src = (i) => `frames/${String(i * STEP).padStart(3, '0')}.webp`;
   const $ = (s) => document.querySelector(s);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   // Interpolate [position, value] pairs
