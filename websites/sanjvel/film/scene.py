@@ -481,7 +481,7 @@ def home():
     box(5.0, -5.7, z, .16, 6.8, t, 'plaster'); box(9.0, -1.3, z, .16, 2, t, 'plaster')
     for x in (-.0,): 
         for y in (-2.32, -.38): box(x, y, z, .3, .07, 2.58, 'oak', .008)
-        box(x, -1.35, z + 2.55, .3, 2.0, .07, 'oak', .008)
+        box(x, -1.35, z + 2.53, .32, 2.0, .09, 'oak', .008)  # hangs just below the wall and a little proud of the jambs, so no two faces share a plane
     for x in (5.82, 8.28): box(x, -2.3, z, .07, .26, 2.58, 'oak', .008)
     # front glazing: fixed panes with two openings, where the camera comes and goes
     opens = ((-7.6, -4.4), (6.0, 8.8))
