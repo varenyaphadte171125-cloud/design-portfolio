@@ -38,7 +38,7 @@ a { color: inherit; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #8fa9bd; }
 #film { width: 100%; height: 100%; }
 .still { display: none; }
-.stage::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(18 18 26 / .72)); pointer-events: none; }
+.stage::after { content: ""; position: absolute; inset: 30% 0 0; background: radial-gradient(75% 95% at 0% 82%, rgb(18 18 26 / .6), transparent), linear-gradient(transparent 25%, rgb(18 18 26 / .74)); pointer-events: none; }
 .cap { position: absolute; z-index: 2; left: clamp(20px, 5vw, 80px); bottom: clamp(120px, 19vh, 170px); width: min(27rem, 100% - 40px); color: #fff; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
 .cap.on { opacity: 1; visibility: visible; }
 .cap p { margin: .5rem 0 0; font-size: 1.125rem; }
