@@ -29,6 +29,6 @@ The last three numbers are first frame, end and step. A frame that already exist
 
 ## Status
 - `stills/`: finished pictures
-- `frames/`: the film at 1260 × 840, numbered 000 to 239. Odd numbers are still being rendered; until they are in, `STEP` in `script.js` is 2
+- `frames/`: the film at 1260 × 840, numbered 000 to 239. Phones load only the even ones (`STEP` in `script.js`)
 
 Fonts: Tiro Devanagari Marathi and Anek Latin, both under the SIL Open Font License.
