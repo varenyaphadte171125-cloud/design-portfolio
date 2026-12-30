@@ -420,50 +420,6 @@ def planting():
                     v += [c, c + Vector((cos(a), sin(a), 0)) * .085, c + sd * s * w + fw + Vector((0, 0, -.42 * w))]; f.append((b, b + 1, b + 2))
         parts.append(obj('fronds', mesh(v, f), 'palm')); bpy.context.view_layer.update(); PALM.append(join(parts, 'palm%d' % i))
 
-def land():
-    def ground(x0, x1, y0, y1, nx, ny, fn, mat):
-        v = [(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny) for j in range(ny + 1) for i in range(nx + 1)]
-        obj('land', mesh([(x, y, fn(x, y)) for x, y in v], [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]), mat, smooth=True)
-    bank = lambda x: -62 + 7 * sin(x * .011)
-    far = lambda x: -330 + 38 * sin(x * .004 + 1)
-    def hn(x, y): return noise.noise(Vector((x * .0011, y * .0011, 1))) + .22 * noise.noise(Vector((x * .003, y * .003, 4)))
-    def near(x, y):
-        d = y - bank(x); hill = 95 * math.tanh(max(0, y - 420) / 1100) * (1 + .7 * hn(x, y))
-        return min(0, d * .35) if d < 0 else -.02 + hill
-    def farf(x, y):
-        d = far(x) - y; return min(1.2, d * .1) if d < 30 else 1.2 + 120 * math.tanh(max(0, d - 420) / 1500) * (1 + .75 * hn(x, y))
-    ground(-3500, 3500, -75, 3200, 160, 110, near, 'ground'); ground(-4500, 4500, -4600, -285, 160, 120, farf, 'ground')
-    box(0, -200, -3.2, 9000, 500, .9, 'water')
-    # river road, forecourt, walls
-    box(0, -45, .02, 1800, 11, .06, 'road'); box(0, -36.5, .02, 1800, 4, .16, 'pave'); box(0, -53.5, .02, 1800, 4, .16, 'pave')
-    box(0, -56, 0, 1800, .45, 1.0, 'laterite'); box(0, 0, .0, 76, 58, .13, 'pave', .02)
-    for i in range(-60, 60): box(i * 7, -45, .085, 2.6, .14, .01, 'ceramic')
-    box(0, -23.5, .1, 13, 7, .35, 'laterite', .05); box(0, -23.5, .4, 12.2, 6.2, .08, 'pool')
-    for i in range(-13, 14):
-        inst(PALM[i % 2], (i * 11 + random.uniform(-2, 2), -58.5 + random.uniform(-1, 1), -.3), i * 2.3, random.uniform(.8, 1.15))
-        if abs(i) > 2: inst(TREE[i % 3], (i * 9, -31, 0), i, random.uniform(.8, 1.1))
-    # low town: tiled roofs under trees
-    def house(s, w):
-        a, b, h = 5 * s, 4 * s, 3.4 * random.choice((1, 1, 2)); parts = [box(0, 0, 0, 2 * a, 2 * b, h, w)]
-        v = [(-a - .6, -b - .6, h), (a + .6, -b - .6, h), (a + .6, b + .6, h), (-a - .6, b + .6, h), (-a * .45, 0, h + 2.7), (a * .45, 0, h + 2.7)]
-        parts.append(obj('r', mesh(v, [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4), (3, 2, 1, 0)]), 'roof'))
-        for x in (-.55, 0, .55):
-            for y in (-1, 1): parts.append(box(x * a, y * b, h - 2.5, 1.1, .1, 1.4, 'win'))
-        bpy.context.view_layer.update(); return join(parts, 'house')
-    H = [house(random.uniform(.8, 1.25), w) for w in ('wall1', 'wall2', 'wall1', 'ceramic')]
-    def scatter(n, xr, yr, fn, pt, ok):
-        for _ in range(n):
-            x, y = random.uniform(*xr), random.uniform(*yr)
-            if not ok(x, y): continue
-            z = fn(x, y)
-            if random.random() < pt: inst(random.choice(TREE + TREE + PALM), (x, y, z - .3), random.random() * 6, random.uniform(.8, 1.7))
-            else: inst(random.choice(H), (x, y, z - .2), random.choice((0, pi / 2)) + random.uniform(-.3, .3), random.uniform(.9, 1.3))
-    clear = lambda x, y: not (abs(x) < 48 and y < 44) and y > -28
-    scatter(4200, (-520, 520), (-28, 560), near, .8, clear); scatter(4200, (-1500, 1500), (300, 1500), near, .85, clear)
-    scatter(5600, (-900, 900), (-820, -290), farf, .86, lambda x, y: far(x) - y > 12)
-    scatter(5200, (-2200, 2200), (-2400, -800), farf, .93, lambda x, y: True)
-    for i in range(170): x = -900 + i * 10.6 + random.uniform(-4, 4); inst(PALM[i % 2], (x, far(x) - random.uniform(8, 18), .4), i, random.uniform(.9, 1.3))
-
 # ------------------------------------------------------------------ the home
 def home():
     z = Z0; t = CEIL
@@ -725,6 +681,7 @@ def hour(k):
     for e in HAZE: e.inputs[0].default_value = (*h, 1)
     M['homes'].node_tree.nodes['LIT'].inputs[1].default_value = lerp(.42, 1.7, k ** 1.5)
     for l, p in LAMPS: l.data.energy = p * lerp(1, 16, k ** 5)
+    import land; land.hour(k)
 
 def build():
-    reset(); materials(); planting(); outchair(); podium(); tower(); home(); land(); sky(); hour(0)
+    reset(); materials(); planting(); outchair(); podium(); tower(); home(); import land; land.land(); land.fog(); sky(); hour(0)

@@ -11,10 +11,14 @@ It follows the nine steps in Effectus Media's *Real estate films with Claude*. E
 | --- | --- |
 | `film/scene.py` | The tower, the furnished home, the land, the materials and the light |
 | `film/route.py` | The camera route and the angle of each still. Change the film here |
+| `film/land.py` | The surroundings: river, banks, town, trees, bridge, temple, mist and lamps |
 | `film/render.py` | Renders stills or frames |
+| `film/depth.py` | Saves how far away everything is in each frame |
+| `film/assemble.py`, `tween.py`, `sprites.py` | Build 960 evenly paced film frames from 240 rendered ones, using that depth, and add birds, dust and insects |
+| `film/encode.py` | Makes the video file and its index |
 
 ```bash
-pip install bpy
+pip install bpy OpenEXR opencv-python-headless
 ```
 
 ```bash
@@ -25,10 +29,28 @@ cd film && python render.py stills ../out/stills 1260 840 32
 cd film && python render.py frames ../out/frames 1260 840 20 0 240 1
 ```
 
-The last three numbers are first frame, end and step. A frame that already exists is skipped, so a stopped render carries on where it left off.
+The last three numbers are first frame, end and step. A frame that already exists is skipped, so a stopped render carries on where it left off. Then build the film (this needs `ffmpeg`):
+
+```bash
+cd film && python depth.py ../out/depth 1260 840 0 240 1
+```
+
+```bash
+cd film && python assemble.py pace ../out/depth 240 ../out/pace.json 960
+```
+
+```bash
+cd film && python assemble.py frames ../out/depth ../out/frames 240 ../out/pace.json ../out/film 1260 840 0 960
+```
+
+```bash
+cd film && python encode.py ../out/film ../out/pace.json ../film 1260 26 && python encode.py ../out/film ../out/pace.json ../film-small 840 28
+```
 
 ## Status
 - `stills/`: finished pictures
-- `frames/`: the film at 1260 × 840, numbered 000 to 239. Phones load only the even ones (`STEP` in `script.js`)
+- `film.mp4`, `film-small.mp4`: the film for computers and for phones. The `.json` beside each one tells the page where every frame is
+- `frames/`: 120 pictures for browsers that cannot decode the film
+- `land.py` is new; the film and stills shown on the page were rendered before it
 
 Fonts: Tiro Devanagari Marathi and Anek Latin, both under the SIL Open Font License.
