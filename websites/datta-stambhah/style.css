@@ -135,5 +135,6 @@ footer p { width: min(1240px, 100%); margin: 0 auto; font-size: .9375rem; }
 .nofilm .ask { display: block; }
 .ask button { margin-top: .9rem; min-height: 48px; padding: 0 1.4rem; font: inherit; font-size: 1.125rem; font-weight: 650; color: var(--river); background: var(--lamp); border: 0; cursor: pointer; }
 .ask button:hover { background: #fff; }
+.nofilm .stage::after { inset: 0; background: linear-gradient(90deg, rgb(18 18 26 / .78), rgb(18 18 26 / .55) 38%, transparent 75%), linear-gradient(transparent 40%, rgb(18 18 26 / .7)); }
 .nofilm .title { color: #fff; top: auto; bottom: 8vh; }
 .nofilm .title .deva { color: var(--lamp); }

@@ -44,6 +44,8 @@ cd film && python assemble.py pace ../out/depth ../out/pace.json 960
 cd film && python assemble.py frames ../out/depth ../out/frames ../out/pace.json ../out/film 1600 1066 0 960
 ```
 
+A few film frames pass too close to a frame or railing to be built from their neighbours. Render those with `render.py film` (117 to 121 and 727 to 733 in this film) and give `assemble.py frames` that folder as its last argument.
+
 ```bash
 cd film && python encode.py ../out/film ../out/pace.json ../film 1600 26 && python encode.py ../out/film ../out/pace.json ../film-small 840 28
 ```
@@ -52,6 +54,5 @@ cd film && python encode.py ../out/film ../out/pace.json ../film 1600 26 && pyth
 - `stills/`: finished pictures
 - `film.mp4`, `film-small.mp4`: the film for computers and for phones. The `.json` beside each one tells the page where every frame is
 - `frames/`: 120 pictures for browsers that cannot decode the film
-- `land.py` is new; the film and stills shown on the page were rendered before it
 
 Fonts: Tiro Devanagari Marathi and Anek Latin, both under the SIL Open Font License.
