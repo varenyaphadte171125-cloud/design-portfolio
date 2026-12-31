@@ -21,16 +21,18 @@ def pace(dep, out, n):
 
 def frames(dep, img, pj, out, W, H, a, b):
     W, H, a, b = map(int, (W, H, a, b)); T = route.times(); keys = len(T); ts = json.load(open(pj)); os.makedirs(out, exist_ok=True); C = {}
+    def far(i, tail=''):
+        return cv2.morphologyEx(np.load(f'{dep}/{i:04d}{tail}.npy'), cv2.MORPH_OPEN, np.ones((3, 3)))     # close hairline gaps
     def key(i):
         if i not in C:
-            if len(C) > 3: C.pop(min(C))
-            C[i] = (route.pose(T[i]), cv2.imread(f'{img}/{i:04d}.jpg').astype('f4'), np.load(f'{dep}/{i:04d}.npy'))
+            if len(C) > 5: C.pop(min(C))
+            C[i] = (route.pose(T[i]), cv2.imread(f'{img}/{i:04d}.jpg').astype('f4'), far(i), far(i, 'g'))
         return C[i]
     for n in range(a, min(b, len(ts))):
         p = f'{out}/{n:04d}.png'
         if os.path.exists(p): continue
         x = float(np.interp(ts[n], T, range(keys))); i = min(int(x), keys - 2); u = x - i; A, B = key(i), key(i + 1); h, w = A[2].shape; ps = route.pose(ts[n])
-        Z = splat(ps, (A, B), w, h); o, _ = tween(Z, ps, A, B, u); o = sprites.draw(o, Z, ps, n, len(ts), ts[n])
+        Z = splat(ps, (A, B), w, h); spare = [key(j) for j in (i - 1, i + 2) if 0 <= j < keys]; o, _ = tween(Z, panes(ps, (A, B), w, h), ps, A, B, u, spare); o = sprites.draw(o, Z, ps, n, len(ts), ts[n])
         if (W, H) != (w, h): o = cv2.resize(o, (W, H), interpolation=cv2.INTER_AREA if W < w else cv2.INTER_CUBIC)
         g = cv2.GaussianBlur(o, (0, 0), 1.0); o = o + .35 * (o - g)
         cv2.imwrite(p, np.clip(o + np.random.default_rng(n).uniform(-.5, .5, o.shape), 0, 255).round().astype('u1'), [cv2.IMWRITE_PNG_COMPRESSION, 1])
