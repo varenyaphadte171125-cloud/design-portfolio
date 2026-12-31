@@ -19,7 +19,9 @@ def lookup(P,M,pose,img,D,G):
     c=cv2.remap(img,x,y,cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_REPLICATE)
     # visible there only if the depth stored at that very pixel agrees; pixels beside a nearer edge carry some of its colour, so count them less
     near=cv2.remap(D,x,y,cv2.INTER_NEAREST,borderValue=0); lo=cv2.remap(cv2.erode(D,np.ones((3,3))),x,y,cv2.INTER_NEAREST,borderValue=0)
-    inside=(z>.03)&(x>=0)&(y>=0)&(x<=w-1)&(y<=h-1); ok=inside&(abs(near-z)<.02*z+.01); ok=ok*np.where(lo<z*.965,.03,1.)
+    inside=(z>.03)&(x>=0)&(y>=0)&(x<=w-1)&(y<=h-1); ok=inside&(abs(near-z)<.02*z+.01)
+    # leaves and distant roofs behind a pane shift by a pixel and fail the test in specks; take those with their surroundings, or each speck shows another reflection
+    ok=ok|(inside&M&(near>z*.7)&(cv2.morphologyEx(ok.astype('u1'),cv2.MORPH_CLOSE,np.ones((9,9)))>0)); ok=ok*np.where(lo<z*.965,.03,1.)
     # the same spot looks different through a pane, so prefer a frame that also saw it through one (or also did not)
     ok=ok*np.where((cv2.remap(glazed(D,G).astype('u1'),x,y,cv2.INTER_NEAREST)>0)==M,1.,.01)
     ok=ok.astype('f4'); soft=cv2.blur(cv2.blur(ok,(25,25)),(25,25))                # ease out towards places this frame cannot see, so no seam shows

@@ -1,4 +1,5 @@
-"""Usage: python render.py stills|frames OUT WIDTH HEIGHT SAMPLES [start stop step] """
+"""Usage: python render.py stills|frames OUT WIDTH HEIGHT SAMPLES [start stop step]
+       python render.py film OUT WIDTH HEIGHT SAMPLES PACE.json 727,728      single film frames, for spots the in-betweens cannot get right"""
 import sys, os, time, bpy, scene
 from math import *
 from mathutils import Vector
@@ -26,6 +27,11 @@ if __name__ == '__main__':
     if mode == 'stills':
         for n, p in route.STILLS.items():
             if len(sys.argv) < 7 or n in sys.argv[6].split(','): shoot(p, f'{out}/{n}.jpg')
+    elif mode == 'film':
+        import json; ts = json.load(open(sys.argv[6]))
+        for n in map(int, sys.argv[7].split(',')):
+            p = f'{out}/{n:04d}.jpg'
+            if not os.path.exists(p): shoot(route.pose(ts[n]), p)
     else:
         a, b, st = map(int, sys.argv[6:9])
         for f in range(a, b, st):

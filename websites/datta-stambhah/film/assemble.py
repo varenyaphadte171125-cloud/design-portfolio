@@ -1,6 +1,6 @@
 """Rendered frames + depth -> an evenly paced film.
 Usage: python assemble.py pace DEPTHS OUT.json COUNT      choose COUNT route positions that move evenly on screen
-       python assemble.py frames DEPTHS IMAGES PACE.json OUT_DIR WIDTH HEIGHT START STOP"""
+       python assemble.py frames DEPTHS IMAGES PACE.json OUT_DIR WIDTH HEIGHT START STOP [RENDERED]      RENDERED: folder of film frames from "render.py film", used as they are"""
 import sys, os, json, numpy as np, cv2, route
 from math import *
 from tween import *
@@ -19,7 +19,7 @@ def pace(dep, out, n):
     s = np.concatenate([[0], np.cumsum(w)]); s /= s[-1]; t = np.interp(np.linspace(0, 1, n), s, T); json.dump([round(float(v), 6) for v in t], open(out, 'w'))
     print('widest step, share of picture width: was', round(float(f.max()), 4), 'per rendered frame; now', round(float((np.interp(t[1:], T[1:], f) * np.diff(t) / np.interp(t[1:], T[1:], np.diff(T))).max()), 4), 'per film frame')
 
-def frames(dep, img, pj, out, W, H, a, b):
+def frames(dep, img, pj, out, W, H, a, b, real=''):
     W, H, a, b = map(int, (W, H, a, b)); T = route.times(); keys = len(T); ts = json.load(open(pj)); os.makedirs(out, exist_ok=True); C = {}
     def far(i, tail=''):
         return cv2.morphologyEx(np.load(f'{dep}/{i:04d}{tail}.npy'), cv2.MORPH_OPEN, np.ones((3, 3)))     # close hairline gaps
@@ -32,7 +32,9 @@ def frames(dep, img, pj, out, W, H, a, b):
         p = f'{out}/{n:04d}.png'
         if os.path.exists(p): continue
         x = float(np.interp(ts[n], T, range(keys))); i = min(int(x), keys - 2); u = x - i; A, B = key(i), key(i + 1); h, w = A[2].shape; ps = route.pose(ts[n])
-        Z = splat(ps, (A, B), w, h); spare = [key(j) for j in (i - 1, i + 2) if 0 <= j < keys]; o, _ = tween(Z, panes(ps, (A, B), w, h), ps, A, B, u, spare); o = sprites.draw(o, Z, ps, n, len(ts), ts[n])
+        Z = splat(ps, (A, B), w, h); spare = [key(j) for j in (i - 1, i + 2) if 0 <= j < keys]; o, _ = tween(Z, panes(ps, (A, B), w, h), ps, A, B, u, spare)
+        if os.path.exists(f'{real}/{n:04d}.jpg'): o = cv2.imread(f'{real}/{n:04d}.jpg').astype('f4')
+        o = sprites.draw(o, Z, ps, n, len(ts), ts[n])
         if (W, H) != (w, h): o = cv2.resize(o, (W, H), interpolation=cv2.INTER_AREA if W < w else cv2.INTER_CUBIC)
         g = cv2.GaussianBlur(o, (0, 0), 1.0); o = o + .35 * (o - g)
         cv2.imwrite(p, np.clip(o + np.random.default_rng(n).uniform(-.5, .5, o.shape), 0, 255).round().astype('u1'), [cv2.IMWRITE_PNG_COMPRESSION, 1])
