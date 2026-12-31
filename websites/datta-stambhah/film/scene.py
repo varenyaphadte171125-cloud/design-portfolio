@@ -633,12 +633,42 @@ def bedroom(z, t):
     lathe(x1 - 2.6, by, z + 2.32, [(.36, 0), (.36, .24), (0, .24)], 'lampglow'); tube([(x1 - 2.6, by, z + 2.5), (x1 - 2.6, by, z + t)], .005, 'bronze')
 
 def balcony(z):
-    box(0, -10.3, z - .003, 28, 2.4, .012, 'travfloor')
+    front = [(x, max(y, -11.5) + 10.3) for x, y in slab_edge(HERO, inset=.06) if y < -9.2 and abs(x) < 14]     # balcony floor, cut to the curve of the slab
+    P = front + [(front[-1][0], 1.2), (front[0][0], 1.2)]; n = len(P)
+    obj('box', mesh([(x, y, h) for h in (0, .012) for x, y in P], [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]), 'travfloor', (0, -10.3, z - .003))
+    for i in range(28):                                               # where a plain rectangle used to stick out
+        x = -13.5 + i; e = max((q for q in slab_edge(HERO, inset=.06) if q[1] < 0 and abs(q[0] - x) < 1), key=lambda q: q[1])[1]
+        if e > -11.48: MOVED.append([(x + a, y, z + b) for a in (-.5, .5) for y in (-11.5, e) for b in (-.03, .03)])
     for x, r in ((-11.6, .5), (-9.7, -.5), (11.0, .45), (12.7, -.4)): inst(OUTCHAIR, (x, -10.4, z), r)
     cyl(-10.6, -10.6, z, .27, .4, 'travertine', .01); cyl(11.9, -10.7, z, .24, .4, 'travertine', .01); vase(-10.6, -10.6, z + .4, .6, 'clay')
     for x in (-14.2, -12.9, -2.2, -.9, .6, 2.1, 3.7, 14.0):
         box(x, -10.9, z, 1.1, .42, .46, 'travertine', .02)
         for i in range(3): inst(SHRUB[i], (x - .36 + .36 * i, -10.9, z + .36), i * 2 + x, .72)
+
+MOVED = []                                                            # corners of what tidy() shifted, before and after
+def tidy():
+    """Slide balcony chairs and planters in where they would stand past the curved edge of their floor; take away what still does not fit."""
+    def inside(p, e):
+        r = False
+        for (x1, y1), (x2, y2) in zip(e, e[1:] + e[:1]):
+            if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1: r = not r
+        return r
+    corners = lambda o: [tuple(o.matrix_world @ Vector(v)) for v in o.bound_box]
+    bpy.context.view_layer.update(); edge = [slab_edge(f, inset=-.10) for f in range(FLOORS)]; tight = [slab_edge(f, inset=.12) for f in range(FLOORS)]; sets = []; O = list(bpy.data.objects)
+    for o in O:
+        if o.data == OUTCHAIR.data and o is not OUTCHAIR: sets.append((o, [o], round((o.location.z - POD) / FH)))
+        elif o.name.startswith('box') and abs(o.location.y + 10.9) < .01 and abs(o.location.z - Z0) < .02:
+            sets.append((o, [o] + [q for q in O if abs(q.location.y + 10.9) < .01 and abs(q.location.z - Z0 - .36) < .02 and abs(q.location.x - o.location.x) < .4], HERO))
+    n = [0, 0]
+    for o, group, f in sets:
+        c = corners(o)
+        if all(inside(p, edge[f]) for p in c): continue
+        MOVED.extend(corners(q) for q in group); dy = next((d for d in (.2, .3, .4, .5, .6, .7) if all(inside((p[0], p[1] + d), tight[f]) for p in c)), None); n[dy is None] += 1
+        for q in group:
+            if dy is None: bpy.data.objects.remove(q)
+            else: q.location.y += dy
+        if dy is not None: bpy.context.view_layer.update(); MOVED.extend(corners(q) for q in group)
+    print('TIDY moved', n[0], 'removed', n[1], flush=True)
 
 def outchair():
     global OUTCHAIR
@@ -684,4 +714,4 @@ def hour(k):
     import land; land.hour(k)
 
 def build():
-    reset(); materials(); planting(); outchair(); podium(); tower(); home(); import land; land.land(); land.fog(); sky(); hour(0)
+    reset(); materials(); planting(); outchair(); podium(); tower(); home(); tidy(); import land; land.land(); land.fog(); sky(); hour(0)
