@@ -14,13 +14,13 @@ import ezdxf
 _FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "ArchitectsDaughter-Regular.ttf")
 pdfmetrics.registerFont(TTFont("Hand", _FONT))
 FONT, FONT_B = "Hand", "Hand"
-INK = (0.16, 0.15, 0.20)
+INK = (0.06, 0.06, 0.09)
 PAPER = (0.992, 0.975, 0.935)
 RND = random.Random(19)
 MMPT = 72 / 25.4
 
 
-def hand_path(c, pts, closed=False, smooth=False, jit=0.28, over=0.9, lw=0.3):
+def hand_path(c, pts, closed=False, smooth=False, jit=0.14, over=0.6, lw=0.3):
     """Draw pts (paper points) as a hand-inked stroke."""
     c.setStrokeColorRGB(*INK)
     if smooth:                                   # arcs / circles: one wobbly continuous stroke
@@ -72,11 +72,12 @@ SC = 50                                # 1:50
 
 
 class Pad:
-    def __init__(self, c, msp, ox, oy, dx):
+    def __init__(self, c, msp, ox, oy, dx, sc=SC, tk=1.0, lwk=1.0):
         self.c, self.msp, self.ox, self.oy, self.dx = c, msp, ox, oy, dx   # ox, oy paper mm; dx DXF offset m
+        self.sc, self.tk, self.lwk = sc, tk, lwk                            # scale, text factor, line factor
 
     def P(self, x, y):
-        return ((self.ox + x * 1000 / SC) * MM, (self.oy + y * 1000 / SC) * MM)
+        return ((self.ox + x * 1000 / self.sc) * MM, (self.oy + y * 1000 / self.sc) * MM)
 
     def D(self, x, y):
         return ((x + self.dx) * 1000, y * 1000)
@@ -90,7 +91,7 @@ class Pad:
             tint = (0.86, 0.84, 0.80) if wall else fill
             c.saveState()
             c.setFillColorRGB(*tint)
-            c.setFillAlpha(0.55 if wall else 0.75)
+            c.setFillAlpha(0.7 if wall else 0.95)
             dx, dy = RND.uniform(-0.5, 0.5) * MMPT, RND.uniform(-0.5, 0.5) * MMPT   # marker slightly off the line
             p = c.beginPath()
             p.moveTo(q[0][0] + dx, q[0][1] + dy)
@@ -109,12 +110,12 @@ class Pad:
                 c.clipPath(p, stroke=0, fill=0)
                 xs, ys = [a[0] for a in q], [a[1] for a in q]
                 x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-                c.setStrokeColorRGB(0.35, 0.33, 0.36)
-                c.setLineWidth(0.25)
+                c.setStrokeColorRGB(0.22, 0.21, 0.24)
+                c.setLineWidth(0.35)
                 k = x0 - (y1 - y0)
                 while k < x1:
                     c.line(k, y0, k + (y1 - y0), y1)
-                    k += 1.1 * MMPT
+                    k += 0.9 * MMPT
                 c.restoreState()
         if dash:
             c.saveState()
@@ -130,7 +131,7 @@ class Pad:
             c.drawPath(p, stroke=1, fill=0)
             c.restoreState()
         else:
-            hand_path(c, q, close, smooth, lw=lw * 1.15)
+            hand_path(c, q, close, smooth, lw=lw * 1.9 * self.lwk)
         self.msp.add_lwpolyline([self.D(*a) for a in pts], close=close, dxfattribs={"layer": layer})
 
     def rect(self, x0, y0, x1, y1, layer, lw=0.25, fill=None, dash=False):
@@ -142,11 +143,11 @@ class Pad:
     def circle(self, x, y, r, layer, lw=0.2, fill=None):
         c = self.c
         cx, cy = self.P(x, y)
-        rp = r * 1000 / SC * MM
+        rp = r * 1000 / self.sc * MM
         if fill:
             c.saveState()
             c.setFillColorRGB(*fill)
-            c.setFillAlpha(0.75)
+            c.setFillAlpha(0.95)
             c.circle(cx + RND.uniform(-0.4, 0.4) * MMPT, cy + RND.uniform(-0.4, 0.4) * MMPT, rp, stroke=0, fill=1)
             c.restoreState()
         a0 = RND.uniform(0, 360)
@@ -156,7 +157,7 @@ class Pad:
             a = math.radians(a0 + sweep * i / 28)
             rr = rp * (1 + 0.04 * math.sin(3 * a + a0))
             pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
-        hand_path(c, pts, False, True, jit=0.15, lw=lw * 1.15)
+        hand_path(c, pts, False, True, jit=0.1, lw=lw * 1.9 * self.lwk)
         self.msp.add_circle(self.D(x, y), r * 1000, dxfattribs={"layer": layer})
 
     def arc(self, cx, cy, r, a0, a1, layer):
@@ -166,7 +167,7 @@ class Pad:
         self.poly(pts, layer, 0.15, None, False)
 
     def text(self, x, y, s, h=2.2, bold=False, rot=0, color=(0, 0, 0)):
-        h = max(h * 1.6, 2.0)          # rev 3: larger, readable text
+        h = max(h * 1.6, 2.0) * self.tk  # readable text (larger on detail pages)
         c = self.c
         c.saveState()
         c.setFillColorRGB(*(INK if color == (0, 0, 0) else color))
@@ -174,10 +175,31 @@ class Pad:
         px, py = self.P(x, y)
         c.translate(px, py)
         c.rotate(rot + RND.uniform(-1.2, 1.2))
-        c.drawCentredString(0, -h * MM * 0.35, s)
+        c.setStrokeColorRGB(*(INK if color == (0, 0, 0) else color))
+        c.setLineWidth(0.35 if bold else 0.18)        # fill + stroke = darker, clearer letters
+        tx = c.beginText()
+        tx.setTextRenderMode(2)
+        tx.setFont(FONT_B if bold else FONT, h * 1.1 * MM)
+        tx.setTextOrigin(-c.stringWidth(s, FONT, h * 1.1 * MM) / 2, -h * MM * 0.35)
+        tx.textOut(s)
+        c.drawText(tx)
         c.restoreState()
         t = self.msp.add_text(s, dxfattribs={"layer": "K-TEXT", "height": h * SC, "rotation": rot})
         t.set_placement(self.D(x, y), align=ezdxf.enums.TextEntityAlignment.MIDDLE_CENTER)
+
+    def dim(self, x0, y0, x1, y1, off, label):
+        """Hand dimension line between two points, offset perpendicular (m)."""
+        L = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / L, (y1 - y0) / L
+        nx, ny = -uy * off, ux * off
+        a, b = (x0 + nx, y0 + ny), (x1 + nx, y1 + ny)
+        self.line(x0, y0, a[0] + nx * 0.15 / abs(off), a[1] + ny * 0.15 / abs(off), "K-ANNO", 0.15)
+        self.line(x1, y1, b[0] + nx * 0.15 / abs(off), b[1] + ny * 0.15 / abs(off), "K-ANNO", 0.15)
+        self.line(a[0], a[1], b[0], b[1], "K-ANNO", 0.2)
+        for p in (a, b):                                  # architect's ticks
+            self.line(p[0] - 0.07, p[1] - 0.07, p[0] + 0.07, p[1] + 0.07, "K-ANNO", 0.35)
+        ang = math.degrees(math.atan2(uy, ux))
+        self.text((a[0] + b[0]) / 2 + nx * 0.35 / abs(off), (a[1] + b[1]) / 2 + ny * 0.35 / abs(off), label, 1.8, bold=True, rot=ang)
 
     # ---------------------------------------------------------------- room shell
     def shell(self):
@@ -205,13 +227,13 @@ class Pad:
 
     # ---------------------------------------------------------------- fittings
     def counter(self, x0, y0, x1, y1, label=None):
-        self.rect(x0, y0, x1, y1, "K-FURN", 0.3, (0.93, 0.90, 0.84))
+        self.rect(x0, y0, x1, y1, "K-FURN", 0.3, (0.91, 0.84, 0.70))
         if label:
             self.text((x0 + x1) / 2, (y0 + y1) / 2, label, 1.1, color=(0.35, 0.35, 0.35), rot=90 if (y1 - y0) > (x1 - x0) * 1.5 else 0)
 
     def sink(self, x, y, vertical=False):
         w, h = (0.45, 0.8) if vertical else (0.8, 0.45)
-        self.rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, "K-FIX", 0.25, (0.85, 0.92, 0.97))
+        self.rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, "K-FIX", 0.25, (0.70, 0.85, 0.96))
         if vertical:
             self.rect(x - 0.17, y - 0.35, x + 0.17, y - 0.03, "K-FIX", 0.15)
             self.rect(x - 0.17, y + 0.03, x + 0.17, y + 0.35, "K-FIX", 0.15)
@@ -231,12 +253,12 @@ class Pad:
                   bold=True, rot=90 if vertical else 0)
 
     def fridge(self, x0, y0, x1, y1):
-        self.rect(x0, y0, x1, y1, "K-FIX", 0.3, (0.82, 0.86, 0.90))
+        self.rect(x0, y0, x1, y1, "K-FIX", 0.3, (0.74, 0.80, 0.88))
         self.line(x0, y0, x1, y1, "K-FIX", 0.1)
         self.text((x0 + x1) / 2, (y0 + y1) / 2, "FRIDGE", 1.1, bold=True)
 
     def tall(self, x0, y0, x1, y1, label):
-        self.rect(x0, y0, x1, y1, "K-FURN", 0.3, (0.88, 0.84, 0.76))
+        self.rect(x0, y0, x1, y1, "K-FURN", 0.3, (0.84, 0.76, 0.62))
         self.line(x0, y0, x1, y1, "K-FURN", 0.1)
         self.line(x0, y1, x1, y0, "K-FURN", 0.1)
         self.text((x0 + x1) / 2, (y0 + y1) / 2, label, 1.0, bold=True,
@@ -255,14 +277,14 @@ class Pad:
             yy = cy - ly / 2 + ly * (i + 0.5) / seats_y
             self.chair(cx - lx / 2 - 0.2, yy)
             self.chair(cx + lx / 2 + 0.2, yy)
-        self.rect(cx - lx / 2, cy - ly / 2, cx + lx / 2, cy + ly / 2, "K-FURN", 0.35, (0.80, 0.66, 0.48))
+        self.rect(cx - lx / 2, cy - ly / 2, cx + lx / 2, cy + ly / 2, "K-FURN", 0.35, (0.76, 0.58, 0.38))
         self.text(cx, cy, label, 1.2, bold=True, rot=90 if ly > lx else 0)
 
     def round_table(self, cx, cy, r, n, label):
         for i in range(n):
             a = math.radians(45 + i * 360 / n)
             self.circle(cx + (r + 0.22) * math.cos(a), cy + (r + 0.22) * math.sin(a), 0.2, "K-FURN", 0.2, (1, 1, 1))
-        self.circle(cx, cy, r, "K-FURN", 0.35, (0.80, 0.66, 0.48))
+        self.circle(cx, cy, r, "K-FURN", 0.35, (0.76, 0.58, 0.38))
         self.text(cx, cy, label, 1.2, bold=True)
 
     def stool(self, x, y):
@@ -348,6 +370,16 @@ def opt_D(p):
              f"Work triangle {t:.1f} m (compact). Left wall kept free."])
 
 
+def page_frame(pdf, W, H, title):
+    pdf.setFillColorRGB(*PAPER)
+    pdf.rect(0, 0, W * MM, H * MM, stroke=0, fill=1)
+    hand_path(pdf, [(10 * MM, 10 * MM), ((W - 10) * MM, 10 * MM), ((W - 10) * MM, (H - 10) * MM), (10 * MM, (H - 10) * MM)],
+              True, lw=0.9, over=2.5)
+    pdf.setFillColorRGB(*INK)
+    pdf.setFont(FONT_B, 6.0 * MM)
+    pdf.drawString(18 * MM, (H - 21) * MM, "KITCHEN / DINING (3.50 x 4.00 m, open plan) - " + title)
+
+
 def wrap(t, n):
     out, cur = [], ""
     for wd in t.split():
@@ -376,16 +408,18 @@ def main():
               True, lw=0.25, over=2.0)
     pdf.setFillColorRGB(*INK)
     pdf.setFont(FONT_B, 6.0 * MM)
-    pdf.drawString(18 * MM, (H - 21) * MM, "KITCHEN / DINING - LAYOUT OPTIONS (3.50 x 4.00 m, open plan) - REV 4")
-    pdf.setFont(FONT, 3.2 * MM)
-    pdf.drawString(18 * MM, (H - 28) * MM,
+    pdf.drawString(18 * MM, (H - 21) * MM, "KITCHEN / DINING - LAYOUT OPTIONS (3.50 x 4.00 m, open plan) - REV 5 (overview 1:50)")
+    pdf.setFont(FONT, 3.6 * MM)
+    pdf.drawString(18 * MM, (H - 29) * MM,
                    "Scale 1:50.  Counter 600 deep, 850 high.  Walls as marked by client (left, bottom, verandah, right up to "
                    "3.17 m); top & upper right OPEN. Windows not shown.")
     opts = (opt_A, opt_B, opt_C, opt_D)
+    details = []
     for i, fn in enumerate(opts):
         ox = 32 + (i % 2) * 200
         oy = 160 if i < 2 else 38
         p = Pad(pdf, msp, ox, oy, i * 5.0)
+        details.append(fn)
         p.shell()
         title, notes = fn(p)
         pdf.setFillColorRGB(*INK)
@@ -415,8 +449,42 @@ def main():
     legend = ["LEGEND:  hatched = wall  |  beige = counter  |  blue = sink  |  dark = hob (dashed = chimney)  |  grey-blue = fridge  |",
               "brown = table, white = chairs / stools  |  dashed triangle = work triangle  |  dashed box = door swing"]
     for k, s in enumerate(legend):
-        pdf.drawString(120 * MM, (145 - k * 4.5) * MM, s)
-    pdf.drawString(120 * MM, 136 * MM, "Vastu (if the plan's top is north): cook facing east, hob SE, sink NE of hob, fridge SW / W.")
+        pdf.drawString(120 * MM, (151 - k * 4.5) * MM, s)
+    pdf.drawString(120 * MM, 142 * MM, "Vastu (if the plan's top is north): cook facing east, hob SE, sink NE of hob, fridge SW / W.")
+    pdf.setFont(FONT, 3.0 * MM)
+    pdf.drawString(120 * MM, 137.5 * MM, "Pages 2-5: each option enlarged to 1:25 with dimensions.")
+    # ---- detail pages, one option each at 1:25 (PDF only; DXF already has all four)
+    scratch = ezdxf.new("R2010").modelspace()
+    for i, fn in enumerate(opts):
+        pdf.showPage()
+        page_frame(pdf, W, H, f"OPTION {'ABCD'[i]} - ENLARGED (scale 1:25)")
+        p = Pad(pdf, scratch, 60, 50, 0, sc=25, tk=1.5, lwk=1.3)
+        p.shell()
+        title, notes = fn(p)
+        p.dim(0, 0, NOTCH[0], 0, -0.55, "3.00")
+        p.dim(0, 0, 0, RD, 0.8, "4.00")
+        p.dim(0, RD, RW, RD, 0.7, "3.50")
+        nx = 240
+        pdf.setFillColorRGB(*INK)
+        pdf.setFont(FONT_B, 9 * MM)
+        pdf.drawString(nx * MM, 235 * MM, f"OPTION {'ABCD'[i]}")
+        pdf.setFont(FONT_B, 5.2 * MM)
+        for k, ln in enumerate(wrap(title[11:], 30)):
+            pdf.drawString(nx * MM, (222 - k * 7.5) * MM, ln)
+        pdf.setFont(FONT, 4.4 * MM)
+        yy = 198
+        for n in notes:
+            for part in wrap(n, 40):
+                pdf.drawString(nx * MM, yy * MM, part)
+                yy -= 7
+        pdf.setFont(FONT, 3.6 * MM)
+        yy -= 8
+        for ln in ("Counter 600 deep, 850 high; wall units 350 deep above.",
+                   "Clear walkway min 0.9 m between counter and furniture.",
+                   "Hatched = wall.  Dashed edge = open side.",
+                   "Windows: place to suit this layout."):
+            pdf.drawString(nx * MM, yy * MM, ln)
+            yy -= 6
     pdf.showPage()
     pdf.save()
     doc.saveas(os.path.join(OUT, NAME + ".dxf"))
