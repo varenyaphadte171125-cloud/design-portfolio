@@ -66,6 +66,7 @@ class Pad:
         self.poly(pts, layer, 0.15, None, False)
 
     def text(self, x, y, s, h=2.2, bold=False, rot=0, color=(0, 0, 0)):
+        h = max(h * 1.6, 2.0)          # rev 3: larger, readable text
         c = self.c
         c.saveState()
         c.setFillColorRGB(*color)
@@ -87,13 +88,12 @@ class Pad:
         self.rect(NOTCH[0], -w, NOTCH[0] + w, NOTCH[3], "K-WALL", 0.3, g)   # notch wall
         self.rect(NOTCH[0], NOTCH[3] - w, RW + w, NOTCH[3], "K-WALL", 0.3, g)
         self.rect(RW, NOTCH[3] - w, RW + w, RWALL_TOP, "K-WALL", 0.3, g)    # right wall (part)
-        self.text(NOTCH[0] + 0.4, 0.45, "VERANDAH", 1.1, rot=90, color=(0.4, 0.4, 0.4))
+        self.text(NOTCH[0] + 0.45, 0.45, "VERANDAH", 1.0, rot=90, color=(0.4, 0.4, 0.4))
         # open edges
         self.line(0, RD, RW, RD, "K-ANNO", 0.2, True)
         self.line(RW, RWALL_TOP, RW, RD, "K-ANNO", 0.2, True)
-        self.text(RW / 2, RD + 0.25, "OPEN - to stair / passage", 1.3, color=(0.2, 0.4, 0.7))
-        self.text(RW + 0.3, (RWALL_TOP + RD) / 2, "OPEN", 1.2, rot=90, color=(0.2, 0.4, 0.7))
-        self.text(RW + 0.55, (RWALL_TOP + RD) / 2, "to LIVING", 1.1, rot=90, color=(0.2, 0.4, 0.7))
+        self.text(RW / 2, RD + 0.25, "OPEN - TO STAIR", 1.3, color=(0.2, 0.4, 0.7))
+        self.text(RW + 0.35, (RWALL_TOP + RD) / 2, "TO LIVING", 1.2, rot=90, color=(0.2, 0.4, 0.7))
         # side door D
         a, b = DOOR
         r = b - a
@@ -118,7 +118,7 @@ class Pad:
         else:
             self.rect(x - 0.35, y - 0.17, x - 0.03, y + 0.17, "K-FIX", 0.15)
             self.rect(x + 0.03, y - 0.17, x + 0.35, y + 0.17, "K-FIX", 0.15)
-        self.text(x, y + (0 if vertical else -0.32), "SINK", 1.1, bold=True)
+        self.text(x + (0.42 if vertical else 0), y + (0 if vertical else 0.4), "SINK", 1.1, bold=True, rot=90 if vertical else 0)
 
     def hob(self, x, y, vertical=False):
         w, h = (0.5, 0.75) if vertical else (0.75, 0.5)
@@ -182,7 +182,7 @@ def opt_A(p):
     p.sink(0.3, 1.7, vertical=True)
     p.hob(1.55, 0.3)                          # bottom run
     p.fridge(0, 2.9, 0.7, LWALL_TOP)
-    p.tall(RW - 0.45, 1.0, RW, 1.6, "CROCKERY")
+    p.tall(RW - 0.45, 1.0, RW, 2.0, "CROCKERY")
     p.table(2.45, 2.35, 0.75, 1.2, seats_x=1, seats_y=2, label="4-SEAT")
     t = p.triangle([(0.3, 1.7), (1.55, 0.3), (0.7, 3.27)])
     return ("OPTION A - L-SHAPED KITCHEN + 4-SEAT TABLE",
@@ -216,11 +216,11 @@ def opt_C(p):
     p.counter(0.6, 0, 2.3, 0.6)
     p.sink(0.3, 1.7, vertical=True)
     p.hob(1.5, 0.3)
-    p.counter(1.5, 1.5, 2.2, 3.0, "ISLAND / BREAKFAST")
+    p.counter(1.5, 1.5, 2.2, 3.0, "ISLAND")
     for yy in (1.75, 2.25, 2.75):
         p.stool(2.5, yy)
     p.fridge(0, 2.9, 0.7, LWALL_TOP)
-    p.counter(3.05, 1.0, RW, 1.8, "BAR UNIT")
+    p.counter(3.05, 1.0, RW, 1.8, "BAR")
     t = p.triangle([(0.3, 1.7), (1.5, 0.3), (0.7, 3.27)])
     return ("OPTION C - L-KITCHEN + ISLAND (BREAKFAST COUNTER)",
             ["L-counter (left + bottom) + island 1.50 x 0.70.",
@@ -237,7 +237,7 @@ def opt_D(p):
     p.sink(1.5, 0.3)
     p.hob(2.45, 0.3)
     p.counter(0, 0.7, 0.6, 1.05)
-    p.tall(RW - 0.45, 1.05, RW, 2.9, "CROCKERY / PANTRY")
+    p.tall(RW - 0.45, 1.05, RW, 2.9, "PANTRY")
     p.round_table(1.8, 2.6, 0.5, 4, "4-SEAT")
     t = p.triangle([(1.5, 0.3), (2.45, 0.3), (0.35, 0.7)])
     return ("OPTION D - STRAIGHT KITCHEN (BOTTOM WALL) + ROUND TABLE",
@@ -246,6 +246,17 @@ def opt_D(p):
              "Round 4-seat table (dia 1.0 m) in the middle - easy flow",
              "from stair / side door to the open living side.",
              f"Work triangle {t:.1f} m (compact). Left wall kept free."])
+
+
+def wrap(t, n):
+    out, cur = [], ""
+    for wd in t.split():
+        if len(cur) + len(wd) + 1 > n:
+            out.append(cur); cur = wd
+        else:
+            cur = (cur + " " + wd).strip()
+    out.append(cur)
+    return out
 
 
 def main():
@@ -259,36 +270,48 @@ def main():
     W, H = 420, 297
     pdf.setLineWidth(0.6)
     pdf.rect(10 * MM, 10 * MM, (W - 20) * MM, (H - 20) * MM)
-    pdf.setFont("Helvetica-Bold", 5.5 * MM)
-    pdf.drawString(18 * MM, (H - 22) * MM, "KITCHEN / DINING - LAYOUT OPTIONS (3.50 x 4.00 m, open plan) - REV 2")
-    pdf.setFont("Helvetica", 3 * MM)
-    pdf.drawString(18 * MM, (H - 29) * MM,
+    pdf.setFont("Helvetica-Bold", 6.0 * MM)
+    pdf.drawString(18 * MM, (H - 21) * MM, "KITCHEN / DINING - LAYOUT OPTIONS (3.50 x 4.00 m, open plan) - REV 3")
+    pdf.setFont("Helvetica", 3.2 * MM)
+    pdf.drawString(18 * MM, (H - 28) * MM,
                    "Scale 1:50.  Counter 600 deep, 850 high.  Walls as marked by client (left, bottom, verandah, right up to "
                    "3.17 m); top & upper right OPEN. Windows not shown.")
     opts = (opt_A, opt_B, opt_C, opt_D)
     for i, fn in enumerate(opts):
-        ox = 30 + i * 98
-        oy = 135
+        ox = 32 + (i % 2) * 200
+        oy = 160 if i < 2 else 38
         p = Pad(pdf, msp, ox, oy, i * 5.0)
         p.shell()
         title, notes = fn(p)
         pdf.setFillColorRGB(0, 0, 0)
-        pdf.setFont("Helvetica-Bold", 3.0 * MM)
-        pdf.drawString((ox - 8) * MM, (oy + 110) * MM, title[:9])
-        pdf.setFont("Helvetica-Bold", 2.6 * MM)
-        pdf.drawString((ox - 8) * MM, (oy + 105) * MM, title[11:])
-        pdf.setFont("Helvetica", 2.4 * MM)
-        for k, n in enumerate(notes):
-            pdf.drawString((ox - 8) * MM, (oy - 18 - k * 4.4) * MM, n)
+        nx = ox + 92
+        pdf.setFont("Helvetica-Bold", 5.0 * MM)
+        pdf.drawString(nx * MM, (oy + 88) * MM, title[:9])
+        words, lines, cur = title[11:].split(), [], ""
+        for wd in words:
+            if len(cur) + len(wd) > 24:
+                lines.append(cur); cur = wd
+            else:
+                cur = (cur + " " + wd).strip()
+        lines.append(cur)
+        pdf.setFont("Helvetica-Bold", 3.4 * MM)
+        for k, ln in enumerate(lines):
+            pdf.drawString(nx * MM, (oy + 81 - k * 5) * MM, ln)
+        pdf.setFont("Helvetica", 3.0 * MM)
+        y0 = oy + 81 - len(lines) * 5 - 4
+        k2 = 0
+        for n in notes:
+            for part in [n[j:j + 38] for j in range(0, len(n), 38)] if len(n) <= 38 else wrap(n, 38):
+                pdf.drawString(nx * MM, (y0 - k2 * 4.8) * MM, part)
+                k2 += 1
         t = msp.add_text(title, dxfattribs={"layer": "K-TEXT", "height": 120})
         t.set_placement((i * 5000, RD * 1000 + 700))
-    pdf.setFont("Helvetica", 2.6 * MM)
+    pdf.setFont("Helvetica", 3.0 * MM)
     legend = ["LEGEND:  beige = counter  |  blue = sink  |  black = hob (dashed = chimney)  |  grey-blue = fridge  |",
-              "brown = table, white = chairs / stools  |  dashed triangle = work triangle  |  dashed box = door swing, keep clear"]
+              "brown = table, white = chairs / stools  |  dashed triangle = work triangle  |  dashed box = door swing"]
     for k, s in enumerate(legend):
-        pdf.drawString(18 * MM, (70 - k * 5) * MM, s)
-    pdf.drawString(18 * MM, 56 * MM, "Vastu (if the plan's top is north): cook facing east, hob on the SE side; "
-                   "sink NE of hob; fridge SW / W. Tell us the north to pick the best option.")
+        pdf.drawString(120 * MM, (145 - k * 4.5) * MM, s)
+    pdf.drawString(120 * MM, 136 * MM, "Vastu (if the plan's top is north): cook facing east, hob SE, sink NE of hob, fridge SW / W.")
     pdf.showPage()
     pdf.save()
     doc.saveas(os.path.join(OUT, NAME + ".dxf"))
