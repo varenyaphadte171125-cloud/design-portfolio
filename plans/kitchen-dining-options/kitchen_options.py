@@ -9,11 +9,12 @@ import ezdxf
 OUT = os.path.dirname(os.path.abspath(__file__))
 NAME = "Kitchen_Dining_Options"
 RW, RD, WALL = 3.50, 4.00, 0.23
-NOTCH = (3.00, 0.0, 3.50, 1.00)        # verandah corner (outside the room)
-DOOR = (3.15, 4.00)                    # side door on left wall (y range)
-WIN_L = (1.10, 2.30)                   # window left wall
-WIN_B = (0.60, 2.40)                   # window bottom wall
-OPEN_R = (3.10, 4.00)                  # opening to living, right wall
+# v2 (client mark-up): walls only on the left (to 3.64), bottom, verandah notch and right wall up to 3.17.
+# The top edge (to stair / passage) and the right side above 3.17 (to living) are OPEN.
+NOTCH = (3.00, 0.0, 3.50, 0.92)        # verandah corner (outside the room)
+LWALL_TOP = 3.64                       # left wall ends here; side door D above it
+DOOR = (3.64, 4.50)                    # side door on left wall (y range)
+RWALL_TOP = 3.17                       # right wall ends here; open to living above
 MM = 72 / 25.4
 SC = 50                                # 1:50
 
@@ -80,27 +81,27 @@ class Pad:
     # ---------------------------------------------------------------- room shell
     def shell(self):
         w, g = WALL, (0.2, 0.2, 0.2)
-        self.rect(-w, -w, 0, RD + w, "K-WALL", 0.3, g)                 # left
-        self.rect(0, RD, RW, RD + w, "K-WALL", 0.3, g)                 # top
+        self.rect(-w, -w, 0, LWALL_TOP, "K-WALL", 0.3, g)              # left wall
+        self.rect(-w, DOOR[1], 0, DOOR[1] + 0.3, "K-WALL", 0.3, g)      # wall stub beyond door
         self.rect(-w, -w, NOTCH[0] + w, 0, "K-WALL", 0.3, g)           # bottom
         self.rect(NOTCH[0], -w, NOTCH[0] + w, NOTCH[3], "K-WALL", 0.3, g)   # notch wall
         self.rect(NOTCH[0], NOTCH[3] - w, RW + w, NOTCH[3], "K-WALL", 0.3, g)
-        self.rect(RW, NOTCH[3] - w, RW + w, OPEN_R[0], "K-WALL", 0.3, g)    # right (below opening)
-        self.rect(RW, OPEN_R[1], RW + w, RD + w, "K-WALL", 0.3, g)
+        self.rect(RW, NOTCH[3] - w, RW + w, RWALL_TOP, "K-WALL", 0.3, g)    # right wall (part)
         self.text(NOTCH[0] + 0.4, 0.45, "VERANDAH", 1.1, rot=90, color=(0.4, 0.4, 0.4))
-        # openings (windows not shown - to be placed to suit the chosen layout)
+        # open edges
+        self.line(0, RD, RW, RD, "K-ANNO", 0.2, True)
+        self.line(RW, RWALL_TOP, RW, RD, "K-ANNO", 0.2, True)
+        self.text(RW / 2, RD + 0.25, "OPEN - to stair / passage", 1.3, color=(0.2, 0.4, 0.7))
+        self.text(RW + 0.3, (RWALL_TOP + RD) / 2, "OPEN", 1.2, rot=90, color=(0.2, 0.4, 0.7))
+        self.text(RW + 0.55, (RWALL_TOP + RD) / 2, "to LIVING", 1.1, rot=90, color=(0.2, 0.4, 0.7))
+        # side door D
         a, b = DOOR
-        self.rect(-w, a, 0, b - 0.0, "K-DOOR", 0.2, (1, 1, 1))
         r = b - a
+        self.rect(-w, a, 0, b, "K-DOOR", 0.2, (1, 1, 1))
         self.line(0, b, r, b, "K-DOOR", 0.25)
         self.arc(0, b, r, 0, -90, "K-DOOR")
         self.text(-0.55, (a + b) / 2, "D", 1.8)
-        a, b = OPEN_R
-        self.rect(RW, a, RW + w, b, "K-WALL", 0.1, (1, 1, 1))
-        self.text(RW + 0.55, (a + b) / 2 + 0.25, "O", 1.8)
-        self.text(RW + 0.55, (a + b) / 2 - 0.35, "LIVING", 1.2, rot=90)
-        # door swing clear zone
-        self.rect(0, DOOR[0], DOOR[1] - DOOR[0], RD, "K-ANNO", 0.1, None, True)
+        self.rect(0, a, r, b, "K-ANNO", 0.1, None, True)              # keep door swing clear
 
     # ---------------------------------------------------------------- fittings
     def counter(self, x0, y0, x1, y1, label=None):
@@ -176,34 +177,34 @@ class Pad:
 # ---------------------------------------------------------------- the 4 options
 def opt_A(p):
     """L-shaped: left + bottom walls; 4-seat table on the right."""
-    p.counter(0, 0, 0.6, DOOR[0] - 0.05)
+    p.counter(0, 0, 0.6, 2.9)
     p.counter(0.6, 0, 2.3, 0.6)
     p.sink(0.3, 1.7, vertical=True)
     p.hob(1.55, 0.3)                          # bottom run
-    p.fridge(1.0, RD - 0.7, 1.7, RD)
-    p.counter(1.75, RD - 0.6, 2.5, RD, "STORAGE")
-    p.table(2.55, 2.15, 0.75, 1.2, seats_x=1, seats_y=2, label="4-SEAT")
-    t = p.triangle([(0.3, 1.7), (1.55, 0.3), (1.35, RD - 0.7)])
+    p.fridge(0, 2.9, 0.7, LWALL_TOP)
+    p.tall(RW - 0.45, 1.0, RW, 1.6, "CROCKERY")
+    p.table(2.45, 2.35, 0.75, 1.2, seats_x=1, seats_y=2, label="4-SEAT")
+    t = p.triangle([(0.3, 1.7), (1.55, 0.3), (0.7, 3.27)])
     return ("OPTION A - L-SHAPED KITCHEN + 4-SEAT TABLE",
-            ["Counter along left wall (3.1 m) + bottom wall (1.7 m).",
+            ["Counter along left wall (2.9 m) + bottom wall (1.7 m).",
              "Sink on left run, hob + chimney on bottom run,",
-             "fridge on top wall clear of the door swing.",
-             "4-seat table 1.20 x 0.75 near the living opening.",
+             "fridge at the top of the left wall; crockery on right wall.",
+             "4-seat table 1.20 x 0.75 towards the open living side.",
              f"Work triangle {t:.1f} m (ideal 4.0-7.9 m). Aisle 0.9 m."])
 
 
 def opt_B(p):
     """Straight kitchen on left wall; 6-seat table on the right."""
-    p.counter(0, 0, 0.6, DOOR[0] - 0.05)
+    p.counter(0, 0, 0.6, 2.9)
     p.sink(0.3, 1.7, vertical=True)
     p.hob(0.3, 0.6, vertical=True)
-    p.fridge(1.0, RD - 0.7, 1.7, RD)
+    p.fridge(0, 2.9, 0.7, LWALL_TOP)
     p.tall(0.9, 0, 2.5, 0.45, "CROCKERY UNIT")
     p.table(2.45, 2.15, 0.9, 1.5, seats_x=1, seats_y=2, label="6-SEAT")
-    t = p.triangle([(0.3, 1.7), (0.3, 0.6), (1.35, RD - 0.7)])
+    t = p.triangle([(0.3, 1.7), (0.3, 0.6), (0.7, 3.27)])
     return ("OPTION B - STRAIGHT KITCHEN + 6-SEAT TABLE",
-            ["Single counter 3.1 m along the left wall (sink, hob).",
-             "Fridge on top wall; low crockery unit on bottom wall.",
+            ["Single counter 2.9 m + fridge along the left wall.",
+             "Low crockery unit on bottom wall.",
              "6-seat table 1.50 x 0.90 - largest dining.",
              "Simple and economical; less counter space.",
              f"Work triangle {t:.1f} m. Aisle 0.9 m."])
@@ -211,20 +212,20 @@ def opt_B(p):
 
 def opt_C(p):
     """Left counter + island with breakfast stools."""
-    p.counter(0, 0, 0.6, DOOR[0] - 0.05)
+    p.counter(0, 0, 0.6, 2.9)
     p.counter(0.6, 0, 2.3, 0.6)
     p.sink(0.3, 1.7, vertical=True)
     p.hob(1.5, 0.3)
     p.counter(1.5, 1.5, 2.2, 3.0, "ISLAND / BREAKFAST")
     for yy in (1.75, 2.25, 2.75):
         p.stool(2.5, yy)
-    p.fridge(0.95, RD - 0.7, 1.65, RD)
-    p.counter(2.7, 1.1, 3.5, 1.55, "BAR UNIT")
-    t = p.triangle([(0.3, 1.7), (1.5, 0.3), (1.3, RD - 0.7)])
+    p.fridge(0, 2.9, 0.7, LWALL_TOP)
+    p.counter(3.05, 1.0, RW, 1.8, "BAR UNIT")
+    t = p.triangle([(0.3, 1.7), (1.5, 0.3), (0.7, 3.27)])
     return ("OPTION C - L-KITCHEN + ISLAND (BREAKFAST COUNTER)",
             ["L-counter (left + bottom) + island 1.50 x 0.70.",
              "Island = extra work top + 3 breakfast stools (dining).",
-             "Modern open look towards living; no separate table.",
+             "Open to stair & living - island faces the open side.",
              "Best if main dining is in the living room.",
              f"Work triangle {t:.1f} m. Aisle 0.9 m."])
 
@@ -237,13 +238,13 @@ def opt_D(p):
     p.hob(2.45, 0.3)
     p.counter(0, 0.7, 0.6, 1.05)
     p.tall(RW - 0.45, 1.05, RW, 2.9, "CROCKERY / PANTRY")
-    p.round_table(1.8, 2.55, 0.5, 4, "4-SEAT")
+    p.round_table(1.8, 2.6, 0.5, 4, "4-SEAT")
     t = p.triangle([(1.5, 0.3), (2.45, 0.3), (0.35, 0.7)])
     return ("OPTION D - STRAIGHT KITCHEN (BOTTOM WALL) + ROUND TABLE",
             ["Counter 3.0 m along bottom wall (sink + hob).",
              "Fridge in corner; pantry / crockery on right wall.",
              "Round 4-seat table (dia 1.0 m) in the middle - easy flow",
-             "between side door and living opening.",
+             "from stair / side door to the open living side.",
              f"Work triangle {t:.1f} m (compact). Left wall kept free."])
 
 
@@ -259,11 +260,11 @@ def main():
     pdf.setLineWidth(0.6)
     pdf.rect(10 * MM, 10 * MM, (W - 20) * MM, (H - 20) * MM)
     pdf.setFont("Helvetica-Bold", 5.5 * MM)
-    pdf.drawString(18 * MM, (H - 22) * MM, "KITCHEN / DINING - LAYOUT OPTIONS (room 3.50 x 4.00 m)")
+    pdf.drawString(18 * MM, (H - 22) * MM, "KITCHEN / DINING - LAYOUT OPTIONS (3.50 x 4.00 m, open plan) - REV 2")
     pdf.setFont("Helvetica", 3 * MM)
     pdf.drawString(18 * MM, (H - 29) * MM,
-                   "Scale 1:50.  Counter 600 deep, 850 high.  Door D and opening O as read from the client plan. "
-                   "Windows not shown - place them to suit the chosen option.")
+                   "Scale 1:50.  Counter 600 deep, 850 high.  Walls as marked by client (left, bottom, verandah, right up to "
+                   "3.17 m); top & upper right OPEN. Windows not shown.")
     opts = (opt_A, opt_B, opt_C, opt_D)
     for i, fn in enumerate(opts):
         ox = 30 + i * 98
@@ -273,9 +274,9 @@ def main():
         title, notes = fn(p)
         pdf.setFillColorRGB(0, 0, 0)
         pdf.setFont("Helvetica-Bold", 3.0 * MM)
-        pdf.drawString((ox - 8) * MM, (oy + 100) * MM, title[:9])
+        pdf.drawString((ox - 8) * MM, (oy + 110) * MM, title[:9])
         pdf.setFont("Helvetica-Bold", 2.6 * MM)
-        pdf.drawString((ox - 8) * MM, (oy + 95) * MM, title[11:])
+        pdf.drawString((ox - 8) * MM, (oy + 105) * MM, title[11:])
         pdf.setFont("Helvetica", 2.4 * MM)
         for k, n in enumerate(notes):
             pdf.drawString((ox - 8) * MM, (oy - 18 - k * 4.4) * MM, n)
