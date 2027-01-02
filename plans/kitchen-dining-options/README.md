@@ -11,6 +11,7 @@ Rev 2 follows the client's mark-up. The only walls are the left wall (up to 3.64
 | C | L-shape plus a 1.50 x 0.70 island facing the open side | 3 breakfast stools at the island |
 | D | Straight counter on the bottom wall, fridge in the corner, pantry on the right wall | Round 4-seat table, dia 1.0 m |
 
-- `Kitchen_Dining_Options.pdf`: A3, 1:50
-- `Kitchen_Dining_Options.dxf`: true size in mm, with the four options side by side
+- `Kitchen_Dining_Options.pdf`: A3, 1:50. Rev 4 is drawn in a hand-drafted style: ink lines that wobble and overshoot at the corners, pencil-hatched walls, soft marker fills and hand lettering on a paper tone.
+- `fonts/`: the hand-lettering font (Architects Daughter, SIL Open Font License, see `OFL.txt`)
+- `Kitchen_Dining_Options.dxf`: true size in mm, with the four options side by side. It stays clean CAD geometry for drafting.
 - `kitchen_options.py`: regenerates both files (`python3 kitchen_options.py`)
